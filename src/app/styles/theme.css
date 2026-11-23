@@ -358,6 +358,8 @@
   /* WARN: DESIGN.md § 6.6. `useComposerClearance` overwrites this on the chat container one frame after mount; without the default here the list's trailing spacer is invalid until then and the first bottom-anchored paint parks the newest message behind the composer. */
   /* INFO: REQUIREMENTS.md § 13.6. The composer stack **above** its spacer, which is all that is left to measure — the field auto-grows and the bars come and go, neither of which any stylesheet knows. */
   --chat-composer-gap: 0px;
+  /* WARN: REQUIREMENTS.md § 13.6. Seeded here rather than via `@property` (globals.css) — a registered `<length>` is double-zoomed by WebKit on non-100% macOS Safari page zoom. */
+  --chat-composer-spacer: 0px;
   /* WARN: § 13.6. The seed only. The sum of the two halves above is declared on the room itself (`chat-clearance`, globals.css) and MUST NOT be moved here — a `var()` inside a custom property is substituted where it is *declared*, so written on `:root` this inherits `calc(0px + 0px)` into a room that then draws its newest message behind the composer whatever it publishes. */
   --chat-bottom-gap: 0px;
   /* INFO: REQUIREMENTS.md § 13.6. The 검색 / 이모티콘 / 미니 menu bar, which every menu draws above its own second region. */

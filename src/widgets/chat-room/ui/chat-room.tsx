@@ -2218,12 +2218,11 @@ export function ChatRoom({
       // INFO: DESIGN.md § 7.16. Scopes `on-wallpaper` to the sender name/timestamp text drawn on the photo — withheld with no wallpaper, where the room is flat `chat-canvas` and those colours must stay dark.
       {...(effectiveChatBackgroundMediaId ? { "data-wallpaper": "" } : {})}
       // INFO: REQUIREMENTS.md § 13.6. The spacer half of `--chat-bottom-gap` (theme.css) — the composer's own spacer, the list's trailing one and the pills over it all read this one value.
-      // WARN: § 13.6. Always `0s`. Easing this on the browser's own clock is what forced `useComposerClearance`'s `ResizeObserver` to re-measure and re-pin on every frame of the toggle with no keyboard up — the value now snaps in one layout pass, and `SHEET_FLIP_ATTRIBUTE` (above) hands the visible motion to that hook's FLIP instead, on `transform` alone.
+      // WARN: § 13.6. Unregistered and never CSS-eased (globals.css) — the value snaps in one layout pass, and `SHEET_FLIP_ATTRIBUTE` (above) hands the visible motion to `useComposerClearance`'s FLIP on `transform` alone.
       style={{
         ["--chat-composer-spacer" as string]: isEmoticonPanelOpen
           ? emoticonSheetRestHeight
           : "var(--bottom-inset)",
-        transitionDuration: "0s",
       }}
       {...fileDrop.handlers}
     >
@@ -2544,7 +2543,7 @@ export function ChatRoom({
           {/* WARN: REQUIREMENTS.md § 8.6. Outside the hidden stack, or the inset goes with the composer and the search bar sits `--bar-lift` lower than the strip it swaps for (DESIGN.md § 6.8.). */}
           {/* WARN: A real `height` and never a `0fr`→`1fr` grid track. Mid-transition Chrome sizes such a track's container taller than the track it resolved, and the strip below the bottom-anchored sheet is a gap that opens and shuts. */}
           {/* INFO: § 13.6. An empty spacer that only ever moves inset ↔ rest — the drawn sheet below is absolute, so expanding it moves nothing here. */}
-          {/* WARN: § 13.6. It has no transition of its own: the room eases `--chat-composer-spacer` itself, so this box, the list's trailing spacer and the chat screen's height are three readings of one animation rather than three animations to keep in step. */}
+          {/* WARN: § 13.6. It has no transition of its own: `--chat-composer-spacer` snaps in one layout pass and `useComposerClearance` FLIPs the composer and list on `transform`. */}
           <div ref={composerSpacerRef} className="h-(--chat-composer-spacer)" />
         </div>
       </div>
