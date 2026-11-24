@@ -183,7 +183,7 @@ export function PreloadFrame({
   return (
     <span className={cn("grid", className)} style={style}>
       {/* WARN: A blur outlives the reveal instead of unmounting with it. The element beneath spends the next 200ms climbing out of `opacity-0` (`toMediaElementClassName`), and pulling the placeholder at the start of that leaves an empty box for the whole crossfade — which is what the blur exists to fill. */}
-      {(!isRevealed || hasBlur) && (
+      {!!(!isRevealed || hasBlur) && (
         // WARN: The failed state's `bg-surface-strong` sits on this element and never on a child of it, so `placeholderClassName` still wins it through tailwind-merge — a full-bleed caller passing `bg-scrim` is asking for a near-black floor, and a light plate the size of the cover is what it is passing that to avoid.
         // WARN: Decoration and never a target. Left tappable, a blur that has faded out would go on covering the box after the reveal, and the topmost thing under a finger would be a placeholder rather than the asset.
         <span

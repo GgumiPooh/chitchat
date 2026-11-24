@@ -422,7 +422,7 @@ export function ChatScreen({
                   <div className="flex items-center gap-2xs lg:hidden">
                     {/* INFO: DESIGN.md § 7.12. The bloom is a sibling behind the glass rather than a shadow on the button, because `icon-button-floating` already spends its `box-shadow` on `shadow-floating` — a second one silently replaces it. */}
                     <span className="relative flex">
-                      {upcoming.isSoon && (
+                      {!!upcoming.isSoon && (
                         <span
                           className="pointer-events-none absolute -inset-2xs event-bloom rounded-full bg-primary blur-md"
                           aria-hidden
@@ -437,7 +437,7 @@ export function ChatScreen({
                         icon={
                           <span className="pointer-events-none relative">
                             <CalendarClock className="size-5" strokeWidth={1.75} />
-                            {upcoming.isSoon && (
+                            {!!upcoming.isSoon && (
                               <span className="absolute -top-0.5 -right-1 size-1.5 rounded-full bg-primary" />
                             )}
                           </span>
@@ -529,7 +529,7 @@ export function ChatScreen({
             onOpenTimeLetter={openNoticeTimeLetter}
             onAiSelectionChange={setAiSelection}
           />
-          {search.isOpen && (
+          {!!search.isOpen && (
             <MessageSearchResults
               isOpen={search.isListOpen}
               query={search.submitted}
@@ -559,7 +559,7 @@ export function ChatScreen({
             onRename={bookmarks.rename}
             onRemoveAll={bookmarks.removeAll}
           />
-          {activeLetter && (
+          {!!activeLetter && (
             <TimeLetterViewerSheet
               isOpen={activeLetter !== null}
               isSender={activeLetter.senderId === currentUserId}

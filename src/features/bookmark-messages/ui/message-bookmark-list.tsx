@@ -92,7 +92,7 @@ export function MessageBookmarkList({
           <div key={bookmark.id} className="flex items-center gap-xs">
             {isEditing ? (
               <div className="flex min-h-[58px] w-full min-w-0 items-center gap-xs rounded-md border border-hairline-soft bg-canvas p-sm">
-                {bookmark.thumbnail && (
+                {!!bookmark.thumbnail && (
                   <QuoteThumbnailTile className="size-10" thumbnail={bookmark.thumbnail} />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-2xs">
@@ -103,7 +103,7 @@ export function MessageBookmarkList({
                   </span>
                 </span>
                 <div className="flex shrink-0 items-center gap-2xs">
-                  {onRename && (
+                  {!!onRename && (
                     <Button
                       className="w-auto"
                       buttonClassName="min-h-8 h-8 px-sm text-button-sm"
@@ -114,7 +114,7 @@ export function MessageBookmarkList({
                       수정
                     </Button>
                   )}
-                  {onRemove && (
+                  {!!onRemove && (
                     <Button
                       className="w-auto"
                       buttonClassName="min-h-8 h-8 px-sm text-button-sm"
@@ -138,7 +138,7 @@ export function MessageBookmarkList({
                   type="button"
                   onClick={() => onSelect(bookmark.id)}
                 >
-                  {bookmark.thumbnail && (
+                  {!!bookmark.thumbnail && (
                     <QuoteThumbnailTile className="size-10" thumbnail={bookmark.thumbnail} />
                   )}
                   <span className="flex min-w-0 flex-1 flex-col gap-2xs">
@@ -155,14 +155,14 @@ export function MessageBookmarkList({
             )}
           </div>
         ))}
-        {(hasMore || isLoadingMore) && (
+        {!!(hasMore || isLoadingMore) && (
           <div ref={sentinelRef} className="flex h-10 shrink-0 items-center justify-center">
-            {isLoadingMore && <LoaderCircle className="size-4 animate-spin text-meta-soft" />}
+            {!!isLoadingMore && <LoaderCircle className="size-4 animate-spin text-meta-soft" />}
           </div>
         )}
       </div>
 
-      {onRename && (
+      {!!onRename && (
         <RenameBookmarkModal
           key={renaming?.id ?? "none"}
           bookmark={renaming}

@@ -63,7 +63,7 @@ export function DDayHero({ className, backdropClassName, summary }: DDayHeroProp
         <p className="text-display-xl">{summary.dayCount.toLocaleString()}</p>
         <div>
           <p className="text-body-lg">{formatDate(summary.startDate)}</p>
-          {summary.nextMilestone && (
+          {!!summary.nextMilestone && (
             <p className="text-body-md">
               {summary.nextMilestone.label}까지 {summary.nextMilestone.daysLeft}일
             </p>

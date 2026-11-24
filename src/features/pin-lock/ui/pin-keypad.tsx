@@ -19,6 +19,7 @@ export type PinKeypadProps = {
 };
 
 const DIGIT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+const PIN_SLOT_POSITIONS = [0, 1, 2, 3, 4, 5] as const;
 
 const KEY_BASE_CLASS_NAME =
   "flex h-16 w-full cursor-pointer press-bloom items-center justify-center rounded-xl outline-none select-none [--press-scale:0.94] group-hover:bg-surface-strong hover:bg-surface-strong group-active:bg-surface-pressed active:bg-surface-pressed group-data-[pressed]:bg-surface-pressed focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:cursor-not-allowed disabled:text-meta-soft";
@@ -159,11 +160,11 @@ export function PinKeypad({
         )}
         aria-hidden="true"
       >
-        {Array.from({ length: 6 }).map((_, index) => {
-          const isFilled = index < digits.length;
+        {PIN_SLOT_POSITIONS.map((position) => {
+          const isFilled = position < digits.length;
           return (
             <span
-              key={index}
+              key={position}
               className={cn(
                 "h-3.5 w-3.5 rounded-full transition-all duration-150",
                 isFilled
@@ -229,7 +230,7 @@ export function PinKeypad({
         </HapticTarget>
       </div>
 
-      {footer && <div className="mt-6 flex w-full justify-center">{footer}</div>}
+      {!!footer && <div className="mt-6 flex w-full justify-center">{footer}</div>}
     </div>
   );
 }

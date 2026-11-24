@@ -83,7 +83,7 @@ export function ArchiveSelectionBar({
             <Download className="size-4" strokeWidth={1.75} />
             {isMerged ? "저장/공유" : "저장"}
           </Button>
-          {!isMerged && onShare && (
+          {!isMerged && !!onShare && (
             <Button
               className="w-auto flex-1"
               buttonClassName="min-h-11 rounded-full aria-disabled:opacity-50"

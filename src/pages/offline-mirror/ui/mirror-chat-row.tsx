@@ -86,15 +86,15 @@ export function MirrorChatRow({
           isMine ? "items-end" : "items-start",
         )}
       >
-        {!isMine && isFirstOfGroup && (
+        {!isMine && !!isFirstOfGroup && (
           <span className="px-2xs text-chat-name text-chat-sender [[data-wallpaper]_&]:on-wallpaper">
             {sender?.name}
           </span>
         )}
         {/* INFO: DESIGN.md § 6.10. A bubble-less message quotes above itself, exactly as the live row does — a text one quotes inside its bubble, where the fill already frames it. Without this a photo sent as a reply showed its quote online and dropped it here, and the mirror is meant to be the same transcript. */}
         {!message.isDeleted &&
-          message.replyTo &&
-          (message.emoticon || hasMedia) &&
+          !!message.replyTo &&
+          !!(message.emoticon || hasMedia) &&
           renderQuote(
             cn(
               "max-w-55 rounded-bubble px-sm py-xs",
@@ -109,10 +109,10 @@ export function MirrorChatRow({
         {/* WARN: DESIGN.md § 6.2. `max-w-full` is what holds the bubble inside the column's own wide cap — the column aligns rather than stretches, so this stack is sized `fit-content`, which floors at min-content. */}
         <div className={cn("flex max-w-full items-end gap-2xs", isMine && "flex-row-reverse")}>
           {renderBody()}
-          {(isLastOfGroup || message.editedAt || message.silent) && (
+          {!!(isLastOfGroup || message.editedAt || message.silent) && (
             <div className="flex w-14 shrink-0 flex-col items-end text-chat-time whitespace-nowrap text-chat-meta [[data-wallpaper]_&]:on-wallpaper">
               {/* INFO: REQUIREMENTS.md § 16.1. The live row's own mark, on the live stack's own top line — a snapshot taken before the field existed simply reads undefined here and draws nothing. */}
-              {message.silent && (
+              {!!message.silent && (
                 <span
                   className="flex h-[1lh] items-center"
                   role="img"
@@ -121,8 +121,8 @@ export function MirrorChatRow({
                   <BellOff className="size-3" />
                 </span>
               )}
-              {message.editedAt && <span>수정됨</span>}
-              {isLastOfGroup && (
+              {!!message.editedAt && <span>수정됨</span>}
+              {!!isLastOfGroup && (
                 <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
               )}
             </div>
@@ -179,7 +179,7 @@ export function MirrorChatRow({
 
     return (
       <div className={toBubbleClassName()}>
-        {message.replyTo && renderQuote("mb-2xs border-b border-quote-divider pb-2xs")}
+        {!!message.replyTo && renderQuote("mb-2xs border-b border-quote-divider pb-2xs")}
         {/* INFO: REQUIREMENTS.md § 13. The mirror reads `text` and draws no emoticons, so each placeholder reads as `(이모티콘)` rather than reaching the transcript as tofu — the same summary the § 16.1. banner and the § 8.10. quote take. */}
         {searchQuery ? (
           <SearchHighlight text={toMessageSummary(message.text ?? "")} query={searchQuery} />
@@ -240,7 +240,7 @@ export function MirrorChatRow({
         aria-label="이모티콘"
       >
         <Smile className="size-6 text-meta-soft" strokeWidth={1.5} />
-        {message.silent && <SilentRing className="rounded-sm" />}
+        {!!message.silent && <SilentRing className="rounded-sm" />}
       </div>
     );
   }

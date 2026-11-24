@@ -277,7 +277,7 @@ function ArchivePageView({
           </div>
         )}
       </div>
-      {selection.isSelecting && (
+      {!!selection.isSelecting && (
         <ArchiveSelectionBar
           selectedCount={selectedCount}
           isBusy={removal.isRemoving}
@@ -303,7 +303,7 @@ function ArchivePageView({
       {staging.sheet}
       {staging.editors}
       {removal.overlays}
-      {viewer && (
+      {!!viewer && (
         <MediaViewer
           cells={viewer.cells}
           initialIndex={viewer.index}

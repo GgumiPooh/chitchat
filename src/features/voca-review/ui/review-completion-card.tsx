@@ -40,13 +40,13 @@ export function ReviewCompletionCard({
       </p>
 
       <div className="mt-8 flex w-full max-w-[320px] flex-col items-stretch gap-2.5">
-        {hasMoreNew && onStudyMore && (
+        {!!hasMoreNew && !!onStudyMore && (
           <Button className="w-full" haptic variant="primary" onClick={onStudyMore}>
             <PlusCircle className="h-4 w-4" />
             +5장 더 배우기
           </Button>
         )}
-        {onAddWord && (
+        {!!onAddWord && (
           <Button
             className="w-full"
             haptic
@@ -57,7 +57,7 @@ export function ReviewCompletionCard({
             AI로 새 단어 추가하기
           </Button>
         )}
-        {onBrowseCards && (
+        {!!onBrowseCards && (
           <Button className="w-full" haptic variant="secondary" onClick={onBrowseCards}>
             <BookOpen className="h-4 w-4" />
             단어장 보러가기

@@ -126,7 +126,12 @@ export function ReactionBadges({
   );
 }
 
-function BadgeEmoticonImage({ itemId }: { itemId: EmoticonItemId }) {
+type BadgeEmoticonImageProps = {
+  className?: string;
+  itemId: EmoticonItemId;
+};
+
+function BadgeEmoticonImage({ className, itemId }: BadgeEmoticonImageProps) {
   const inlineEmoticons = useInlineEmoticons();
   const { isOfficeMode, isPackHidden } = useHiddenEmoticonPacks();
   const packId = inlineEmoticons[itemId]?.packId;
@@ -140,7 +145,7 @@ function BadgeEmoticonImage({ itemId }: { itemId: EmoticonItemId }) {
   return (
     <span
       ref={isAssetBlocked ? undefined : replayRef}
-      className="inline-block size-5 shrink-0 overflow-hidden"
+      className={cn("inline-block size-5 shrink-0 overflow-hidden", className)}
     >
       {isAssetBlocked ? (
         <span className="flex size-full items-center justify-center text-[10px] text-meta select-none">

@@ -57,7 +57,7 @@ export function ChatBackgroundRow({ className }: ChatBackgroundRowProps) {
         isUnavailable={isBlocked}
         trailing={
           !isOfficeMode &&
-          chatBackgroundMediaId && (
+          !!chatBackgroundMediaId && (
             <PreloadImage
               className="size-11 overflow-hidden rounded-sm"
               imgClassName="size-full object-cover"
@@ -69,7 +69,7 @@ export function ChatBackgroundRow({ className }: ChatBackgroundRowProps) {
         onClick={guard(picker.open)}
       />
       {picker.input}
-      {photo.cropping && (
+      {!!photo.cropping && (
         // WARN: Keyed by the draft — `MediaEditor` mints its source object URL once per mount, so re-cropping a replaced photo has to be a second mount.
         <MediaEditor
           key={photo.cropping.id}

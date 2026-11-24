@@ -63,7 +63,7 @@ export function ArchiveVoiceList({
         </section>
       ))}
       <div ref={sentinelRef} aria-hidden>
-        {isLoadingMore && (
+        {!!isLoadingMore && (
           <div className="flex flex-col gap-2xs">
             {SKELETON_KEYS.map((key) => (
               <Skeleton key={key} className="h-14 rounded-bubble" />
@@ -80,7 +80,7 @@ export function ArchiveVoiceList({
 
     return (
       <div key={item.id} className="flex items-center gap-xs">
-        {isSelecting && renderMark(item.id, isSelected)}
+        {!!isSelecting && renderMark(item.id, isSelected)}
         {/* INFO: `isMine` is false for every row. 보관함 is the shared shelf and a list of alternating fills reads as a conversation replayed out of order — DESIGN.md § 6.2.'s two colours answer "who said this" in a thread, which a month section does not ask. */}
         <VoicePlayer
           className="min-w-0 flex-1"
@@ -110,7 +110,7 @@ export function ArchiveVoiceList({
             isSelected ? "border-primary bg-primary" : "border-hairline-strong bg-canvas",
           )}
         >
-          {isSelected && <Check className="size-3.5 text-on-primary" strokeWidth={3} />}
+          {!!isSelected && <Check className="size-3.5 text-on-primary" strokeWidth={3} />}
         </span>
       </button>
     );

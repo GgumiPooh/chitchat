@@ -201,7 +201,7 @@ function ArchiveFilesPageView({
           </div>
         )}
       </div>
-      {selection.isSelecting && (
+      {!!selection.isSelecting && (
         <ArchiveSelectionBar
           selectedCount={selectedCount}
           countUnit="개"

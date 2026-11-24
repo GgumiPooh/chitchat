@@ -118,7 +118,7 @@ export function EventDetailDialog({
         }}
         onClose={onClose}
       >
-        {shown && (
+        {!!shown && (
           <dl className="space-y-sm">
             <Row label="언제">
               <span className="block text-body-md text-ink">
@@ -153,7 +153,7 @@ export function EventDetailDialog({
               </span>
             </Row>
             {/* INFO: REQUIREMENTS.md § 11.4. Read-only system/external subscription events omit authorship; shared/family events show external creator name when available. */}
-            {!shown.event.isReadOnly && (externalAuthor || author) && (
+            {!shown.event.isReadOnly && !!(externalAuthor || author) && (
               <Row label="추가한 사람">
                 {externalAuthor ? (
                   <span className="flex items-center gap-2xs text-body-md text-ink">
@@ -177,7 +177,7 @@ export function EventDetailDialog({
                 )}
               </Row>
             )}
-            {cleanDescription && (
+            {!!cleanDescription && (
               <Row label="메모">
                 {/* INFO: In full and never clamped — this dialog is what the list's two-line clamp leads to. */}
                 <span className="block text-body-md wrap-anywhere [word-break:normal] whitespace-pre-line text-ink">
@@ -185,7 +185,7 @@ export function EventDetailDialog({
                 </span>
               </Row>
             )}
-            {!isReadOnly && shown.event.isReadOnly && (
+            {!isReadOnly && !!shown.event.isReadOnly && (
               <p className="pt-xs text-caption text-meta">
                 구독 중인 읽기 전용 캘린더 일정은 Google 캘린더에서 관리할 수 있어요
               </p>
@@ -195,7 +195,7 @@ export function EventDetailDialog({
       </Modal>
 
       {/* WARN: Mounted whenever there is something to edit, not only while editing — the sheet stays up through its slide-down, which unmounting would cut short. */}
-      {shown && (
+      {!!shown && (
         <EventFormSheet
           key={formToken}
           isOpen={isEditing}

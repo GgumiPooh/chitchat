@@ -34,7 +34,7 @@ export function ServerSettingsFallback({ className, isOpsAvailable }: ServerSett
       {/* INFO: DESIGN.md § 7.12. The same clearance the screen uses, so nothing steps on the swap. */}
       <div className="flex flex-col gap-md pt-(--app-header-inset) pb-lg">
         {/* 삭제 파일 회수 — heading, one line, 미리보기 and 회수하기 side by side. */}
-        {isOpsAvailable && (
+        {!!isOpsAvailable && (
           <section className="flex flex-col">
             <SectionHeading />
             <SectionDescription />
@@ -45,7 +45,7 @@ export function ServerSettingsFallback({ className, isOpsAvailable }: ServerSett
           </section>
         )}
         {/* 고아 파일 정리 — the same, with 미리보기 and 정리 실행 side by side. */}
-        {isOpsAvailable && (
+        {!!isOpsAvailable && (
           <section className="flex flex-col">
             <SectionHeading />
             <SectionDescription />
@@ -58,7 +58,7 @@ export function ServerSettingsFallback({ className, isOpsAvailable }: ServerSett
         {/* 백업 — no description, and the list is the block the other two do not have. */}
         <section className="flex flex-col">
           <SectionHeading />
-          {isOpsAvailable && (
+          {!!isOpsAvailable && (
             <div className="px-md pb-sm">
               <ControlSkeleton />
             </div>

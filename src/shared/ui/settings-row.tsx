@@ -63,7 +63,7 @@ export function SettingsRow({
       aria-describedby={isUnavailable ? OFFLINE_NOTICE_ID : undefined}
       onClick={onClick}
     >
-      {Icon && <Icon className={cn("size-[18px] shrink-0 text-meta", iconClassName)} />}
+      {!!Icon && <Icon className={cn("size-[18px] shrink-0 text-meta", iconClassName)} />}
       <span className="flex min-w-0 flex-1 flex-col gap-2xs">
         {/* WARN: A token rather than an opacity wash. `aria-disabled` keeps the contrast floor the `disabled` attribute is exempt from, and `meta` is the dimmest tone that still clears it. */}
         <span
@@ -71,12 +71,12 @@ export function SettingsRow({
         >
           {label}
         </span>
-        {description && <span className="text-body-sm text-meta">{description}</span>}
+        {!!description && <span className="text-body-sm text-meta">{description}</span>}
       </span>
       {trailing}
       {/* INFO: The chevron promises a screen this tap cannot reach, so the glyph says which of the two it is instead. */}
       {/* WARN: The refusal glyph rides **beside** `trailing` rather than being replaced by it. A row that carries its own trailing — § 12.2.'s wallpaper thumbnail — is still a row that refuses, and suppressing it there took the only visible mark of that away from exactly the readers who have a background set. */}
-      {onClick &&
+      {!!onClick &&
         (isUnavailable ? (
           <CloudOff className="size-4 shrink-0 text-meta-soft" strokeWidth={1.75} />
         ) : (

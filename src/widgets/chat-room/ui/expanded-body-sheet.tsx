@@ -195,7 +195,7 @@ export function ExpandedBodySheet({
           >
             <div className="mb-xs shrink-0 space-y-2xs text-center">
               <h2 className="text-title-md font-semibold text-ink">{titleText}</h2>
-              {timestampText && (
+              {!!timestampText && (
                 <p className="text-body-sm whitespace-pre-line text-meta">{timestampText}</p>
               )}
             </div>

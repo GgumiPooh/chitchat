@@ -31,7 +31,7 @@ export function OfflineBanner({ className, pillClassName }: OfflineBannerProps) 
       <p className="sr-only" role="status">
         {isOffline ? OFFLINE_LABEL : ""}
       </p>
-      {isOffline && (
+      {!!isOffline && (
         // WARN: DESIGN.md § 3.5.1. `ShellOverlay` rather than a `fixed` box of its own, which is what keeps AGENTS.md § 4.4. at four elements. No `z-` on the child either — the layer is `fixed` and seals it into a stacking context, so a raise only means anything up there.
         <ShellOverlay>
           {/* WARN: Pointers are left off, inherited from the layer — this reports a state and nothing under it may stop being tappable. */}

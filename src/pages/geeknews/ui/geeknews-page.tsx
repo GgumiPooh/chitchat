@@ -346,14 +346,14 @@ export function GeeknewsPage({ className, initialArticleId, initialArticles }: G
               })}
             </div>
           )}
-          {hasMore && !isLoadingMore && (
+          {!!hasMore && !isLoadingMore && (
             <LoadMoreSentinel
               key={`desktop-sentinel-${articles.length}`}
               rootRef={sidePanelScrollerRef}
               onVisible={loadMore}
             />
           )}
-          {isLoadingMore && (
+          {!!isLoadingMore && (
             <div className="flex justify-center py-md" aria-label="기사를 불러오는 중">
               <RotateCw className="size-5 animate-spin text-meta" />
             </div>
@@ -450,10 +450,10 @@ export function GeeknewsPage({ className, initialArticleId, initialArticles }: G
             })}
           </div>
         )}
-        {hasMore && !isLoadingMore && (
+        {!!hasMore && !isLoadingMore && (
           <LoadMoreSentinel key={`mobile-sentinel-${articles.length}`} onVisible={loadMore} />
         )}
-        {isLoadingMore && (
+        {!!isLoadingMore && (
           <div className="flex justify-center py-md" aria-label="기사를 불러오는 중">
             <RotateCw className="size-5 animate-spin text-meta" />
           </div>
@@ -476,7 +476,7 @@ export function GeeknewsPage({ className, initialArticleId, initialArticles }: G
                 </span>
                 <span>·</span>
                 <RelativeTime date={selectedArticle.publishedAt} />
-                {selectedArticle.sourceUrl && (
+                {!!selectedArticle.sourceUrl && (
                   <>
                     <span>·</span>
                     <a
@@ -556,7 +556,7 @@ export function GeeknewsPage({ className, initialArticleId, initialArticles }: G
         }}
         onClose={() => setOpenedArticleId(null)}
       >
-        {displayedSheetArticle && (
+        {!!displayedSheetArticle && (
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-xs text-caption text-meta">
               <span className="rounded-full bg-surface-soft px-2 py-0.5 font-medium text-meta">

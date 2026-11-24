@@ -150,7 +150,7 @@ export function VocaRecommendSheet({
         </div>
 
         {/* Bottom Actions (Shown once recommendations have been loaded) */}
-        {hasFetched && (
+        {!!hasFetched && (
           <div className="space-y-2 pt-2">
             <Button
               className="w-full gap-2"
@@ -172,7 +172,7 @@ export function VocaRecommendSheet({
               )}
             </Button>
 
-            {isGeneratingAny && (
+            {!!isGeneratingAny && (
               <p className="text-center text-caption text-meta">
                 단어를 생성하고 있어요. 잠시만 기다려주세요...
               </p>

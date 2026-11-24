@@ -147,7 +147,7 @@ export function VideoTrimmer({
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center px-md">
           {/* INFO: The one failure the user can act on, named rather than drawn — `PreloadVideo`'s glyph says a load ended and this says the pick is unusable, which is what 취소 is the answer to. The § 7.10. viewer carries the same sentence. */}
-          {sourceUrl && hasFailed && (
+          {!!sourceUrl && !!hasFailed && (
             <p className="text-center text-body-md text-on-scrim">
               이 기기에서는 재생할 수 없는 형식이에요
             </p>
@@ -157,7 +157,7 @@ export function VideoTrimmer({
           {/* INFO: The poster stands in until the first frame decodes — an unwrapped element paints black for the length of the load, which over a `scrim` backdrop reads as nothing having opened. */}
           {/* WARN: The box is reserved from the draft, and the overlay is `bg-scrim` — an unsized frame renders the skeleton and the failure glyph at 0×0, so a clip that never decodes was a black screen with nothing on it at all. */}
           {/* WARN: Mounted only once the object URL exists. An element that loads its source after mount is never re-judged for playback and its seeks before that point are dropped, so it would sit on a frame the handles do not agree with. */}
-          {sourceUrl && !hasFailed && (
+          {!!sourceUrl && !hasFailed && (
             <PreloadVideo
               ref={videoRef}
               className="max-h-full w-full"

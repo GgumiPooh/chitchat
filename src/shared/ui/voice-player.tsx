@@ -201,23 +201,25 @@ export function VoicePlayer({
 
 // INFO: `bg-current` on every bar, so one memoized row serves both the unplayed track and the clipped fill over it — the two differ by a `text-*` class on their wrapper and nothing else.
 function renderBars(peaks: number[]): ReactNode {
+  const bars: ReactNode[] = [];
+
+  for (let slot = 0; slot < peaks.length; slot += 1) {
+    bars.push(
+      <span
+        key={`bar-${slot}`}
+        className="min-h-0.5 min-w-0 flex-1 rounded-full bg-current"
+        style={{ height: `${Math.min(Math.max(peaks[slot], MIN_PEAK), 1) * 100}%` }}
+      />,
+    );
+  }
+
   return (
     <div
       className="pointer-events-none absolute inset-x-0 inset-y-1 flex items-center gap-px"
       aria-hidden
     >
       {/* INFO: A clip whose peaks never arrived still has to draw a track for the fill to run along, or the row loses its playhead entirely. */}
-      {peaks.length === 0 ? (
-        <span className="h-0.5 w-full rounded-full bg-current" />
-      ) : (
-        peaks.map((peak, index) => (
-          <span
-            key={index}
-            className="min-h-0.5 min-w-0 flex-1 rounded-full bg-current"
-            style={{ height: `${Math.min(Math.max(peak, MIN_PEAK), 1) * 100}%` }}
-          />
-        ))
-      )}
+      {peaks.length === 0 ? <span className="h-0.5 w-full rounded-full bg-current" /> : bars}
     </div>
   );
 }

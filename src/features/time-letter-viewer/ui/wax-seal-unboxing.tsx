@@ -118,7 +118,7 @@ export function WaxSealUnboxing({
       </div>
 
       {/* Top right close button on envelope */}
-      {onClose && (
+      {!!onClose && (
         <button
           className="absolute top-2.5 right-2.5 z-30 inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-meta transition-colors hover:bg-surface-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none active:bg-surface-strong"
           type="button"
@@ -136,12 +136,12 @@ export function WaxSealUnboxing({
           <span>{isSent ? "과거에서 온 편지" : "미래로 보내는 편지"}</span>
         </div>
 
-        {writtenDateStr && (
+        {!!writtenDateStr && (
           <span className="text-chat-time text-meta/80">{writtenDateStr} 작성</span>
         )}
 
         {/* Letter preview peek */}
-        {title && (
+        {!!title && (
           <div className="mt-1 line-clamp-2 max-w-[290px] text-center text-title-sm font-semibold tracking-tight text-balance break-keep text-ink sm:max-w-[320px]">
             &ldquo;{title}&rdquo;
           </div>
@@ -223,7 +223,7 @@ export function WaxSealUnboxing({
               {scheduledDateStr
                 ? `${scheduledDateStr} 개봉 가능`
                 : "개봉 예정 시각에 왁스를 풀 수 있어요"}
-              {dDayStr && <span className="ml-1 text-primary">({dDayStr})</span>}
+              {!!dDayStr && <span className="ml-1 text-primary">({dDayStr})</span>}
             </p>
             <p className="text-[11px] text-meta-soft">
               개봉 시각까지 안전하게 봉인 보관 중이에요 ⏳
@@ -231,9 +231,9 @@ export function WaxSealUnboxing({
           </div>
         )}
 
-        {(onPreview || onEdit || onCancel) && (
+        {!!(onPreview || onEdit || onCancel) && (
           <div className="flex items-center gap-2 pt-0.5">
-            {onPreview && (
+            {!!onPreview && (
               <button
                 className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-caption text-ink transition-colors hover:bg-surface-soft active:bg-surface-strong"
                 type="button"
@@ -243,7 +243,7 @@ export function WaxSealUnboxing({
                 <span>편지 미리보기</span>
               </button>
             )}
-            {onEdit && (
+            {!!onEdit && (
               <button
                 className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-caption text-ink transition-colors hover:bg-surface-soft active:bg-surface-strong"
                 type="button"
@@ -253,7 +253,7 @@ export function WaxSealUnboxing({
                 <span>편지 수정</span>
               </button>
             )}
-            {onCancel && (
+            {!!onCancel && (
               <button
                 className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-caption text-semantic-error transition-colors hover:bg-semantic-error/10 active:bg-semantic-error/20"
                 type="button"

@@ -108,7 +108,7 @@ export function ExpandableSheet({
           style={{ height: `calc(${restHeight}px + var(--spacing-lg))` }}
         >
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-          {footer && <div className="shrink-0 pt-sm pb-lg">{footer}</div>}
+          {!!footer && <div className="shrink-0 pt-sm pb-lg">{footer}</div>}
         </div>
       </Modal>
     );
@@ -154,7 +154,7 @@ export function ExpandableSheet({
           onOpenAutoFocus={(event) => event.preventDefault()}
           {...dragProps}
         >
-          {header.isHidden && (
+          {!!header.isHidden && (
             <DialogPrimitive.Title className="sr-only">{header.title}</DialogPrimitive.Title>
           )}
           {/* 상단 드래그 & 토글 손잡이 */}
@@ -178,7 +178,7 @@ export function ExpandableSheet({
               <DialogPrimitive.Title className="truncate px-11 text-title-md text-ink">
                 {header.title}
               </DialogPrimitive.Title>
-              {header.action && (
+              {!!header.action && (
                 <div className="absolute right-0 flex items-center">{header.action}</div>
               )}
             </div>
@@ -187,7 +187,7 @@ export function ExpandableSheet({
           {/* 스크롤 가능한 콘텐츠 영역 */}
           <div className="-mx-md flex min-h-0 flex-1 flex-col px-md">
             <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-            {footer && (
+            {!!footer && (
               <div className="shrink-0 pt-sm pb-[max(var(--spacing-md),env(safe-area-inset-bottom))]">
                 {footer}
               </div>

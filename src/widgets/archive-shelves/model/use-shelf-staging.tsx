@@ -134,7 +134,7 @@ export function useShelfStaging({
     return (
       <BottomSheet
         isOpen={
-          (staging.drafts.length > 0 || staging.isReading) &&
+          !!(staging.drafts.length > 0 || staging.isReading) &&
           !editing.isEditing &&
           !isCommitting &&
           !isCanceling
@@ -170,7 +170,7 @@ export function useShelfStaging({
   function renderEditors() {
     return (
       <>
-        {editing.cropping && (
+        {!!editing.cropping && (
           // WARN: Keyed by draft — `MediaEditor` mints its source object URL once per mount, so editing a second photo must be a second mount.
           <MediaEditor
             key={editing.cropping.id}
@@ -179,7 +179,7 @@ export function useShelfStaging({
             onDone={editing.applyCrop}
           />
         )}
-        {editing.trimming && renderTrimmer(editing.trimming)}
+        {!!editing.trimming && renderTrimmer(editing.trimming)}
       </>
     );
   }

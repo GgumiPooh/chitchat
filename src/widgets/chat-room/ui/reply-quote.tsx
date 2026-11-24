@@ -85,7 +85,7 @@ export function ReplyQuote({
   function renderContent() {
     return (
       <>
-        {replyTo.thumbnail && (
+        {!!replyTo.thumbnail && (
           <QuoteThumbnailTile
             thumbnail={replyTo.thumbnail}
             isOfficeMode={isOfficeMode}

@@ -48,7 +48,7 @@ export function LinkPreviewCard({ className, url, isSilent = false }: LinkPrevie
       // WARN: An `<a>` is natively draggable, and WebKit starts its own link drag on the hold that the § 8.10. pull begins with — which takes the gesture away before the first `pointermove` is measured.
       draggable={false}
     >
-      {imageUrl && (
+      {!!imageUrl && (
         // WARN: REQUIREMENTS.md § 8.3. The box is the row's height and it survives a refusal. Hiding the tile on `onError` instead took 124px out of a row that had already been measured — and `loading="lazy"` starts the request as the row nears the viewport, so it fired exactly while the reader was scrolling onto it.
         <div className="relative" style={{ aspectRatio: ratio }}>
           {/* WARN: `canRetry` off — this is the one image in the app that does not come from R2 (§ 9.), so § 13.3.'s cache-busted second attempt would only ask a host that already refused, on a URL we do not own. */}
@@ -74,9 +74,11 @@ export function LinkPreviewCard({ className, url, isSilent = false }: LinkPrevie
         </div>
       )}
       <div className="flex flex-col gap-2xs px-sm py-xs">
-        {title && <span className="line-clamp-2 text-title-sm text-ink">{title}</span>}
-        {description && <span className="line-clamp-2 text-body-sm text-body">{description}</span>}
-        {siteName && <span className="line-clamp-1 text-caption text-meta">{siteName}</span>}
+        {!!title && <span className="line-clamp-2 text-title-sm text-ink">{title}</span>}
+        {!!description && (
+          <span className="line-clamp-2 text-body-sm text-body">{description}</span>
+        )}
+        {!!siteName && <span className="line-clamp-1 text-caption text-meta">{siteName}</span>}
       </div>
     </a>
   );

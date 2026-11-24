@@ -24,6 +24,7 @@ import { CELL_KEYBOARD_RING, EmoticonCell } from "./emoticon-cell";
 import { EmoticonGrid } from "./emoticon-grid";
 
 const NO_ITEMS: Emoticon[] = [];
+const SKELETON_SLOTS = Array.from({ length: 18 }, (_, slot) => slot);
 
 export type AllSectionData = {
   isPending: boolean;
@@ -43,7 +44,6 @@ export type EmoticonTabPaneProps = {
   isKeyboardDriven: boolean;
   isWarmed?: boolean;
   items?: Emoticon[];
-  loadMoreAllSections?: () => void;
   menuKind: EmoticonPackType;
   recents?: Emoticon[];
   recentsVisibleRows?: number;
@@ -59,6 +59,7 @@ export type EmoticonTabPaneProps = {
     onPointerLeave: (event: PointerEvent<HTMLDivElement>) => void;
     onClickCapture: (event: MouseEvent<HTMLDivElement>) => void;
   };
+  loadMoreAllSections?: () => void;
   onCellFocus?: (event: FocusEvent<HTMLDivElement>) => void;
   onCellKeys?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onExpandRecents?: () => void;
@@ -160,8 +161,8 @@ export function EmoticonTabPane({
 
       {isPending ? (
         <div className={menuKind === "mini" ? "square-grid-6" : "square-grid-4"} aria-hidden>
-          {Array.from({ length: menuKind === "mini" ? 18 : 12 }).map((_, index) => (
-            <div key={index} className="flex">
+          {SKELETON_SLOTS.slice(0, menuKind === "mini" ? 18 : 12).map((slot) => (
+            <div key={slot} className="flex">
               <div
                 className={cn(
                   menuKind === "mini" ? "square-cell" : "emoticon-cell",
@@ -220,12 +221,12 @@ export function EmoticonTabPane({
                       eagerCount={eagerCount}
                       isKeyboardDriven={isKeyboardDriven}
                       isMini={false}
-                      isAssetBlocked={isOfficeMode && isPackHidden(item.packId)}
+                      isAssetBlocked={!!isOfficeMode && isPackHidden(item.packId)}
                       onSelect={onSelect}
                       onFocusCell={onFocusCell}
                     />
                   ))}
-                  {hasMoreRecents && (
+                  {!!hasMoreRecents && (
                     <button
                       className={cn(
                         "flex emoticon-cell w-full cursor-pointer flex-col items-center justify-center rounded-sm text-body-sm text-meta transition-colors select-none [-webkit-touch-callout:none] hover:bg-surface-soft hover:text-body focus-visible:bg-primary-tint focus-visible:text-body focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset active:bg-surface-soft active:text-body",
@@ -319,7 +320,7 @@ export function EmoticonTabPane({
               </section>
             );
           })}
-          {hasMoreAllSections && (
+          {!!hasMoreAllSections && (
             <LoadMoreSentinel
               key={allSections.length}
               rootRef={targetScrollerRef}

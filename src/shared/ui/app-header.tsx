@@ -81,7 +81,7 @@ export function AppHeader({
           containerClassName,
         )}
       >
-        {hasSidePanel && <SidePanelToggle />}
+        {!!hasSidePanel && <SidePanelToggle />}
         {leading}
         {title ? (
           <h1
@@ -101,7 +101,7 @@ export function AppHeader({
           // WARN: `data-inert` for the title's reason and more plainly: it paints nothing at all, so every tap it takes is one the reader has no way to explain.
           !leadingFills && <div className="flex-1" data-inert />
         )}
-        {trailing && (
+        {!!trailing && (
           <div
             className={cn(
               "flex items-center transition-opacity duration-200 ease-out",

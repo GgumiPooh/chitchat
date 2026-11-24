@@ -54,7 +54,7 @@ export function MessageSearchNav({
           aria-label="검색 결과 목록"
           onClick={total === 0 ? () => toast("검색 결과가 없어요") : onOpenList}
         />
-        {onOpenBookmarks && (
+        {!!onOpenBookmarks && (
           <IconButton
             Icon={Bookmark}
             haptic
@@ -88,7 +88,7 @@ export function MessageSearchNav({
           aria-label="다음 검색 결과"
           onClick={onNewer}
         />
-        {onClose && <IconButton Icon={X} haptic aria-label="검색 닫기" onClick={onClose} />}
+        {!!onClose && <IconButton Icon={X} haptic aria-label="검색 닫기" onClick={onClose} />}
       </div>
     </div>
   );

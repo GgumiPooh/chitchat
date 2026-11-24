@@ -21,6 +21,7 @@ import {
 import {
   cn,
   getPreviousAppRoute,
+  randomId,
   useOfficeMode,
   type EmoticonItemId,
   type Maybe,
@@ -69,6 +70,8 @@ function toFillLabel(tagging: Nullable<{ done: number; total: number }>, untagge
     : `${tagging.done}/${tagging.total}개 채웠어요`;
 }
 
+type FailureEntry = BulkAddFailure & { id: string };
+
 export type EmoticonPackPageProps = {
   className?: string;
   pack: EmoticonPackWithItems;
@@ -97,7 +100,7 @@ export function EmoticonPackPage({ className, pack }: EmoticonPackPageProps) {
   const [pendingFile, setPendingFile] = useState<Nullable<File>>(null);
   const [editing, setEditing] = useState<Nullable<Emoticon>>(null);
   const [addingCount, setAddingCount] = useState(0);
-  const [failures, setFailures] = useState<BulkAddFailure[]>([]);
+  const [failures, setFailures] = useState<FailureEntry[]>([]);
   const [selectedId, setSelectedId] = useState<Nullable<EmoticonItemId>>(null);
   // WARN: § 13.8.1. A fraction, deliberately **not** § 13.4.'s countdown. That convention counts what is left because its grid gains rows as files land, so a fixed total would contradict them — here the items already exist and only their keywords are filling in, so the total is settled before the first batch and saying it is the more useful half.
   const [tagging, setTagging] = useState<Nullable<{ done: number; total: number }>>(null);
@@ -191,7 +194,7 @@ export function EmoticonPackPage({ className, pack }: EmoticonPackPageProps) {
               </p>
             )}
             {/* INFO: REQUIREMENTS.md § 13.8.1. Withheld once every item has words, since the only thing it would offer then is overwriting them — and withheld from 미니이모티콘 outright, which no search reaches. */}
-            {isSearchable && (tagging !== null || untagged.length > 0) && addingCount === 0 && (
+            {!!isSearchable && (tagging !== null || untagged.length > 0) && addingCount === 0 && (
               <div className="space-y-2xs">
                 {/* WARN: § 13.8.1. No count until the first batch lands. `0/12개 채웠어요` is a completive sentence about nothing having happened, which reads as a failed press rather than as one still running — and at four images per request that frame is on screen for a couple of seconds every time. */}
                 <Button
@@ -284,11 +287,8 @@ export function EmoticonPackPage({ className, pack }: EmoticonPackPageProps) {
       >
         {/* INFO: Scrolls at a fixed height — a pick of forty images can fail forty times, and the modal must not grow past the shell. */}
         <ul className="max-h-[40vh] space-y-2xs overflow-y-auto">
-          {failures.map((failure, index) => (
-            <li
-              key={`${failure.fileName}-${index}`}
-              className="rounded-sm bg-surface-soft px-sm py-xs"
-            >
+          {failures.map((failure) => (
+            <li key={failure.id} className="rounded-sm bg-surface-soft px-sm py-xs">
               <p className="truncate text-body-sm text-ink">{failure.fileName}</p>
               <p className="text-body-sm text-meta">{failure.reason}</p>
             </li>
@@ -329,7 +329,7 @@ export function EmoticonPackPage({ className, pack }: EmoticonPackPageProps) {
       });
 
       // INFO: § 13.4. A modal rather than a toast — a bulk add fails per file and for different reasons, and a count alone leaves the user re-picking twenty images to find the three that did not land.
-      setFailures(failed);
+      setFailures(failed.map((failure) => ({ ...failure, id: randomId() })));
     } catch {
       toast.error(`${josa(kindNoun, "을/를")} 추가하지 못했어요`);
     } finally {

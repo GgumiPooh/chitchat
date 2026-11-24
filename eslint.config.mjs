@@ -1,8 +1,12 @@
+import pluginQuery from "@tanstack/eslint-plugin-query";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import perfectionist from "eslint-plugin-perfectionist";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
 import { defineConfig, globalIgnores } from "eslint/config";
+
+const COMPONENT_PROPS_ANNOTATION =
+  "FunctionDeclaration[id.name=/^[A-Z]/] > ObjectPattern > TSTypeAnnotation";
 
 const buildPropOrderingOptions = (multilineSelector) => {
   const customGroups = [
@@ -12,6 +16,12 @@ const buildPropOrderingOptions = (multilineSelector) => {
     { groupName: "innerClassName", elementNamePattern: ".ClassName$" },
     { groupName: "id", elementNamePattern: "^id$" },
     { groupName: "domAttrs", elementNamePattern: "^(data|aria)-" },
+    // INFO: Callbacks prefixed with `on` belong in `handlers`; other function-typed props sit right above them.
+    {
+      groupName: "functions",
+      elementNamePattern: "^(?!on[A-Z])",
+      elementValuePattern: "^(<[^>]*>)?\\(.*\\)\\s*=>",
+    },
     {
       groupName: "multilineProps",
       modifiers: ["multiline"],
@@ -28,6 +38,7 @@ const buildPropOrderingOptions = (multilineSelector) => {
     "id",
     "domAttrs",
     "multilineProps",
+    "functions",
     "handlers",
   ];
 
@@ -41,10 +52,14 @@ const buildPropOrderingOptions = (multilineSelector) => {
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  ...pluginQuery.configs["flat/recommended"],
   eslintPluginPrettierRecommended,
   {
     plugins: { perfectionist },
     rules: {
+      "react-hooks/capitalized-calls": "error",
+      "react/no-array-index-key": "error",
+      "react/jsx-no-leaked-render": ["error", { validStrategies: ["coerce", "ternary"] }],
       "perfectionist/sort-jsx-props": ["error", buildPropOrderingOptions("prop")],
       "perfectionist/sort-object-types": ["error", buildPropOrderingOptions("property")],
       "perfectionist/sort-objects": [
@@ -56,6 +71,7 @@ const eslintConfig = defineConfig([
         { type: "unsorted" },
       ],
       curly: ["error", "all"],
+      "@typescript-eslint/consistent-type-definitions": ["error", "type"],
       "@typescript-eslint/consistent-type-imports": [
         "error",
         {
@@ -70,6 +86,16 @@ const eslintConfig = defineConfig([
           selector: "ExportNamedDeclaration[source=null][declaration=null]",
           message:
             "Place 'export' inline on the declaration (export function/const/...) instead of a trailing 'export { ... }'. Re-exports with 'from' are allowed.",
+        },
+        {
+          selector: `${COMPONENT_PROPS_ANNOTATION} > TSTypeLiteral`,
+          message:
+            "Declare component props as a named type alias ({ComponentName}Props) per AGENTS.md § 1.1.",
+        },
+        {
+          selector: `${COMPONENT_PROPS_ANNOTATION} TSTypeReference[typeName.name="PropsWithChildren"] TSTypeLiteral`,
+          message:
+            "Declare component props as a named type alias ({ComponentName}Props) instead of an inline PropsWithChildren<{ ... }> per AGENTS.md § 1.1.",
         },
       ],
       "no-restricted-imports": [

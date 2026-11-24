@@ -134,10 +134,10 @@ export type MessageRowProps = {
   currentUserId?: UserId;
   /** When true, disables media/voice loading/viewing. */
   isOfficeMode?: boolean;
-  /** Whether a pack is hidden in Office Mode. */
-  isPackHidden?: (packId: EmoticonPackId) => boolean;
   /** Name of the pack for text display when hidden in Office Mode. */
   packName?: string;
+  /** Whether a pack is hidden in Office Mode. */
+  isPackHidden?: (packId: EmoticonPackId) => boolean;
   /** AGENTS.md § 4.1. Carries the held or right-clicked element and the pointer's own position — the room anchors the desktop menu to the point, so a bubble taller than the visible area cannot carry it off screen. */
   onLongPress?: (anchor: HTMLElement, point: LongPressPoint) => void;
   /** REQUIREMENTS.md § 8.16. A tap anywhere on a cut bubble, which opens the § 6.2.2. sheet holding the whole message. */
@@ -318,14 +318,14 @@ export function MessageRow({
         {...swipe.handlers}
       >
         {renderPullIndicator()}
-        {!isMine && isFirstOfGroup && (
+        {!isMine && !!isFirstOfGroup && (
           // INFO: DESIGN.md § 4.1.4. `chat-sender`, not `chat-meta` — the name says who is speaking and has to clear AA at 12px, which the clock's tone does not.
           <span className="px-2xs text-chat-name text-chat-sender [[data-wallpaper]_&]:on-wallpaper">
             {sender?.name}
           </span>
         )}
         {/* INFO: DESIGN.md § 6.10. A bubble-less message quotes in a card of its own; a text one quotes inside its bubble, where the fill already frames it. */}
-        {replyTo && isBubbleless && (
+        {!!replyTo && !!isBubbleless && (
           // WARN: Capped at DESIGN.md § 6.5.'s 220px attachment width. Left to the column's own wide cap, a long quote would stretch the card well past the photo it sits on top of.
           <ReplyQuote
             className="max-w-55"
@@ -341,7 +341,7 @@ export function MessageRow({
         )}
         {/* INFO: DESIGN.md § 6.9. Outside the bubble and above it, at § 6.5.'s attachment width — a sibling in this column, so it takes the sender's side and the column's cap without re-deriving either. */}
         {/* WARN: The hold lives on this wrapper and not on the card, because `useLongPress`'s click capture only reaches a target it is above — on the anchor itself the release would still follow the link out from under the sheet. */}
-        {previewUrl && (
+        {!!previewUrl && (
           /* WARN: `empty:hidden` because `LinkPreviewCard` renders nothing until the scrape answers, and for most links it never does (REQUIREMENTS.md § 8.9.). An empty flex item still takes the column's `gap-2xs`, so without this every link message carries 4px of dead space that § 8.3.'s estimate cannot see. */
           <div
             className={cn("w-full max-w-55 empty:hidden", LONG_PRESS_TARGET_CLASS)}
@@ -370,7 +370,7 @@ export function MessageRow({
                 onFollow={onFollowEmoticon}
                 onArrivalSoundReady={onArrivalSoundReady}
               />
-              {isSilent && <SilentRing className="rounded-sm" />}
+              {!!isSilent && <SilentRing className="rounded-sm" />}
             </div>
           ) : emoticon && isEmoticonHidden ? (
             <div
@@ -395,7 +395,7 @@ export function MessageRow({
               {...longPressHandlers}
               onClick={() => onFollowEmoticon?.()}
             >
-              {replyTo && (
+              {!!replyTo && (
                 <ReplyQuote
                   className="mb-2xs border-b border-quote-divider pb-2xs"
                   replyTo={replyTo}
@@ -448,7 +448,7 @@ export function MessageRow({
                   onFollow={onFollowEmoticon}
                 />
               )}
-              {isSilent && <SilentRing className="rounded-sm" />}
+              {!!isSilent && <SilentRing className="rounded-sm" />}
             </div>
           ) : soloEmoticon && isSoloEmoticonHidden ? (
             <div
@@ -473,7 +473,7 @@ export function MessageRow({
               {...longPressHandlers}
               onClick={() => onFollowEmoticon?.()}
             >
-              {replyTo && (
+              {!!replyTo && (
                 <ReplyQuote
                   className="mb-2xs border-b border-quote-divider pb-2xs"
                   replyTo={replyTo}
@@ -582,7 +582,7 @@ export function MessageRow({
                 DELETED_MESSAGE_TEXT
               ) : (
                 <>
-                  {replyTo && (
+                  {!!replyTo && (
                     // INFO: DESIGN.md § 6.10. The divider is the bubble's, not the quote's — it separates two things and only this caller has both. `REQUIREMENTS.md § 8.3.` prices it at the same call site.
                     <ReplyQuote
                       className="mb-2xs border-b border-quote-divider pb-2xs"
@@ -593,7 +593,7 @@ export function MessageRow({
                       onOpen={onOpenReply}
                     />
                   )}
-                  {text && (
+                  {!!text && (
                     // WARN: REQUIREMENTS.md § 8.3. `line-clamp` lays out exactly this many line boxes, which is the whole reason the cut is expressible in the estimate — a `max-height` would leave a partial line the arithmetic has no name for.
                     <MessageText
                       className={cn(
@@ -608,15 +608,15 @@ export function MessageRow({
                     />
                   )}
                   {/* WARN: REQUIREMENTS.md § 8.3. Never conditioned on `onExpand`. The estimate prices this row from `text` alone, so a caller that forgot the handler must still draw the box it reserved rather than silently losing it. */}
-                  {isTruncated && <ExpandBodyButton label="전체보기" onClick={onExpand} />}
-                  {isCollapsed && (
+                  {!!isTruncated && <ExpandBodyButton label="전체보기" onClick={onExpand} />}
+                  {!!isCollapsed && (
                     <ExpandBodyButton label="펼치기" Icon={ChevronDown} onClick={onUnfold} />
                   )}
                 </>
               )}
             </div>
           )}
-          {hasReplyBadge && (
+          {!!hasReplyBadge && (
             // WARN: REQUIREMENTS.md § 8.3. `size-8` is `REPLY_BADGE` in the estimate; it stands in the same `items-end` row as the timestamp, so its height is the floor of the row and nothing else about it may grow.
             // WARN: REQUIREMENTS.md § 8.5. `pointer-events-auto` keeps the jump reachable under `SelectableRow`'s sweep, as `ReplyQuote`'s own button does.
             <button
@@ -696,7 +696,7 @@ export function MessageRow({
                   {/* INFO: REQUIREMENTS.md § 16.1. The `BellOff` mark shares the marker's line — a mark rather than a word, since 수정됨 already showed a label reads as something done to the message rather than to its banner — so the marker leaving at zero never moves the column while the mark holds it. */}
                   {/* WARN: `h-[1lh]` on the shared line so marker and mark together cost exactly the one `chat-time` line `estimateRowHeight` prices as a single predicate. */}
                   {/* WARN: `tabular-nums` so a count that changes under the reader cannot change the line's width, and `aria-label` because a bare digit beside a bubble reads as nothing to a screen reader. */}
-                  {(unreadCount > 0 || isBookmarked || isEdited) && (
+                  {!!(unreadCount > 0 || isBookmarked || isEdited) && (
                     // INFO: Reversed on `theirs` so the mark hugs the bubble's edge on both sides — the column itself flips sides, the glyphs' meaning does not.
                     <span
                       className={cn(
@@ -723,25 +723,25 @@ export function MessageRow({
                           </span>
                         ))}
                       {/* INFO: REQUIREMENTS.md § 8.19. Sits between the unread mark and the § 16.1. `BellOff` mark on the same shared line. */}
-                      {isBookmarked && (
+                      {!!isBookmarked && (
                         <span className="flex items-center" role="img" aria-label="책갈피">
                           <Bookmark className="size-3 fill-current" />
                         </span>
                       )}
                       {/* INFO: REQUIREMENTS.md § 8.13. Beside the bubble rather than inside it — the § 8.3. estimate wraps the body text in one font, and a label of another size sharing that measurement is exactly what it cannot express. Innermost on the shared line, so it reads last on `mine` and first on `theirs`. */}
-                      {isEdited && <span>수정됨</span>}
+                      {!!isEdited && <span>수정됨</span>}
                     </span>
                   )}
                   {/* INFO: REQUIREMENTS.md § 16.1. The mark shares the timestamp's line, outermost — a mark rather than a word, since 수정됨 already showed a label reads as something done to the message rather than to its banner. On a bubble that is not its group's last the line holds the mark alone. */}
                   {/* WARN: The slot is a fixed 68px and `오후 12:34` takes most of it, so the mark is the heart's 10px over a 2px gap — a 12px mark on `gap-1` overflows into the bubble on a two-digit hour. */}
-                  {(isSilent || isLastOfGroup) && (
+                  {!!(isSilent || isLastOfGroup) && (
                     <span
                       className={cn(
                         "flex h-[1lh] items-center gap-0.5",
                         !isMine && "flex-row-reverse",
                       )}
                     >
-                      {isSilent && (
+                      {!!isSilent && (
                         <span
                           className="flex items-center"
                           role="img"
@@ -750,7 +750,7 @@ export function MessageRow({
                           <BellOff className="size-2.5" />
                         </span>
                       )}
-                      {isLastOfGroup && <time dateTime={createdAt}>{formatTime(createdAt)}</time>}
+                      {!!isLastOfGroup && <time dateTime={createdAt}>{formatTime(createdAt)}</time>}
                     </span>
                   )}
                 </div>
@@ -759,7 +759,7 @@ export function MessageRow({
             )
           )}
         </div>
-        {reactions.length > 0 && currentUserId && onToggleReaction && (
+        {reactions.length > 0 && !!currentUserId && !!onToggleReaction && (
           <ReactionBadges
             className={cn(isMine ? "justify-end" : "justify-start")}
             reactions={reactions}
@@ -832,7 +832,7 @@ export function MessageRow({
           "pointer-events-none opacity-0 transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
         )}
       >
-        {onReply && (
+        {!!onReply && (
           <IconButton
             className="size-7"
             iconClassName="size-4"
@@ -841,7 +841,7 @@ export function MessageRow({
             onClick={onReply}
           />
         )}
-        {onShare && (
+        {!!onShare && (
           <IconButton
             className="size-7"
             iconClassName="size-4"

@@ -117,7 +117,7 @@ export function VocaRecommendFilterBar({
       </div>
 
       {/* Custom Topic Input if toggled */}
-      {isCustomInputOpen && (
+      {!!isCustomInputOpen && (
         <div className="flex gap-2 pt-0.5">
           <div className="relative flex-1">
             <input

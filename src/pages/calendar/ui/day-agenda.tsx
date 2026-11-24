@@ -80,16 +80,16 @@ export function DayAgenda({
         <div className="min-w-0 flex-1">
           <h2 className="text-title-md text-ink" aria-live="polite">
             {formatDateWithWeekday(parseDayKey(dayKey))}
-            {observance && <span className="sr-only">, {observance}</span>}
+            {!!observance && <span className="sr-only">, {observance}</span>}
           </h2>
-          {observance && (
+          {!!observance && (
             <p className="mt-0.5 flex items-center gap-1.5 text-caption font-medium text-meta">
               <span className="size-1.5 shrink-0 rounded-full bg-meta/60" aria-hidden="true" />
               <span>{observance}</span>
             </p>
           )}
         </div>
-        {onSyncGoogle && (
+        {!!onSyncGoogle && (
           <IconButton
             className="mt-0.5"
             iconClassName={cn("size-4 text-meta", isSyncingGoogle && "animate-spin")}
@@ -118,7 +118,7 @@ export function DayAgenda({
       ) : (
         <ul className="space-y-2xs">
           {/* INFO: REQUIREMENTS.md § 11.7. Above the milestones, and static for the same reason they are — a 공휴일 opens nothing. */}
-          {holiday && (
+          {!!holiday && (
             <AgendaStaticRow
               caption={holiday.isSubstitute ? "대체공휴일" : "공휴일"}
               label={holiday.name}

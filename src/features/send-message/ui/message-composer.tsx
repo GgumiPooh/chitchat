@@ -839,7 +839,7 @@ export function MessageComposer({
               onScroll={syncKeywordLayer}
             >
               {/* WARN: REQUIREMENTS.md § 8.13. Withheld while correcting, like the two staging controls. The tap opens § 13.8.'s picker, whose staging clears the attachment tray this mode deliberately preserved and arms a quick-send that would post a **new** emoticon message beside the pending correction — and the emoticon it staged is invisible and unsendable here anyway. A correction is very likely to contain the keyword, since it is the text the user already typed. */}
-              {match && !isEditing && !isAiMode && (
+              {!!match && !isEditing && !isAiMode && (
                 <KeywordLayer
                   ref={layerRef}
                   keywordRef={keywordSpanRef}
@@ -873,7 +873,7 @@ export function MessageComposer({
                 onScroll={syncKeywordLayer}
                 onSelect={handleTextareaSelect}
               />
-              {match && !isEditing && !isAiMode && (
+              {!!match && !isEditing && !isAiMode && (
                 <KeywordLayer
                   ref={layerRef}
                   keywordRef={keywordSpanRef}
@@ -1326,14 +1326,17 @@ function KeywordLayer({ ref, className, keywordRef, text, emoticons, match }: Ke
  */
 function toLayerRuns(text: string, emoticons: StagedEmoticon[], from: number): ReactNode[] {
   const runs = text.split(OBJECT_PLACEHOLDER);
+  let offset = 0;
 
   return runs.map((run, index) => {
     const emoticon = index < runs.length - 1 ? emoticons[from + index] : undefined;
+    const runKey = emoticon ? emoticon.key : `tail-${from}-${offset}`;
+    offset += run.length + 1;
 
     return (
-      <Fragment key={index}>
+      <Fragment key={runKey}>
         {run}
-        {emoticon && (
+        {!!emoticon && (
           <InlineEmoticon
             className="invisible"
             itemId={emoticon.id}

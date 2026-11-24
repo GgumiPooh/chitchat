@@ -88,7 +88,7 @@ export function ChatSidePanel({
 
   return (
     <div className={cn("flex h-full flex-col gap-xs p-md", className)}>
-      {partner && (
+      {!!partner && (
         <button
           className="mb-xs flex cursor-pointer items-center gap-xs rounded-md p-xs text-left transition-colors outline-none hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-primary active:bg-surface-soft"
           type="button"
@@ -136,7 +136,7 @@ export function ChatSidePanel({
           hasSearchResults ? "mb-xs max-h-[45%] overflow-y-auto" : "max-h-0 overflow-hidden",
         )}
       >
-        {hasSearchResults && (
+        {!!hasSearchResults && (
           <MessageSearchResultList
             query={search.submitted}
             results={search.results}
@@ -245,7 +245,7 @@ export function ChatSidePanel({
               onRename={onRenameBookmark}
               onStopEditing={() => setIsEditingBookmarks(false)}
             />
-            {isEditingBookmarks && bookmarks.length > 0 && onRemoveAllBookmarks && (
+            {!!isEditingBookmarks && bookmarks.length > 0 && !!onRemoveAllBookmarks && (
               <div className="shrink-0 pt-sm">
                 <Button variant="destructive" haptic onClick={() => setIsConfirmingRemoveAll(true)}>
                   전체 해제
@@ -256,7 +256,7 @@ export function ChatSidePanel({
         )}
       </section>
 
-      {onRemoveAllBookmarks && (
+      {!!onRemoveAllBookmarks && (
         <Modal
           isOpen={isConfirmingRemoveAll}
           header={{ title: "책갈피를 모두 해제할까요?" }}

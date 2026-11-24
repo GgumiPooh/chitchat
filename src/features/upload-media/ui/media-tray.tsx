@@ -118,7 +118,7 @@ export function MediaTray({
           alt=""
         />
         {/* INFO: The play glyph marks the tile as a video; it is not a control, so it takes no pointer events and the edit strip below it stays reachable. */}
-        {isVideo && (
+        {!!isVideo && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <Play className="size-5 text-on-scrim drop-shadow-sm" strokeWidth={1.75} />
           </span>

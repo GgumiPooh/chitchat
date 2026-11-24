@@ -85,7 +85,7 @@ export function ScrollableRow({
       >
         {children}
       </div>
-      {showArrows && canScrollPrev && (
+      {!!showArrows && !!canScrollPrev && (
         <IconButton
           className="absolute top-1/2 left-0 z-10 -translate-x-1/2 -translate-y-1/2 border border-hairline bg-canvas shadow-raised"
           Icon={ChevronLeft}
@@ -93,7 +93,7 @@ export function ScrollableRow({
           onClick={handleScroll(Direction.Previous)}
         />
       )}
-      {showArrows && canScrollNext && (
+      {!!showArrows && !!canScrollNext && (
         <IconButton
           className="absolute top-1/2 right-0 z-10 translate-x-1/2 -translate-y-1/2 border border-hairline bg-canvas shadow-raised"
           Icon={ChevronRight}

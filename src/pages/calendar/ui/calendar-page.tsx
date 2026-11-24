@@ -382,7 +382,7 @@ function CalendarPageView({
           onSelect={setDetailed}
         />
         {/* INFO: AGENTS.md § 4.1. The desktop form — a sheet becomes a `Modal` at `md` (§ 4.1.'s exception is chat), so calendar renders it inline under the agenda instead. */}
-        {form && (
+        {!!form && (
           <EventFormSheet
             key={form.token}
             dayKey={form.dayKey}

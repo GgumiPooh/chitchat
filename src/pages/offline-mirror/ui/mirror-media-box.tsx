@@ -51,7 +51,7 @@ export function MirrorMediaBox({
       }}
     >
       {cell.isDeleted ? <MediaTombstone cell={cell} /> : renderNotice()}
-      {isSilent && !cell.isDeleted && <SilentRing className="rounded-md" />}
+      {!!isSilent && !cell.isDeleted && <SilentRing className="rounded-md" />}
     </div>
   );
 

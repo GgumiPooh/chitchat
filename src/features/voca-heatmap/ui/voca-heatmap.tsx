@@ -140,7 +140,7 @@ export function VocaHeatmap({ className, heatmap, weeks = 52 }: VocaHeatmapProps
           <div className="mb-1 h-4" />
           {DAY_LABELS.map((label, idx) => (
             <span
-              key={idx}
+              key={label}
               className="flex h-3 w-4 items-center justify-start text-[10px] font-medium text-meta"
             >
               {idx % 2 === 1 ? label : ""}
@@ -166,8 +166,8 @@ export function VocaHeatmap({ className, heatmap, weeks = 52 }: VocaHeatmapProps
 
             {/* Week columns: 12px cells with 4px gap */}
             <div className="flex gap-1">
-              {gridWeeks.map((week, wIdx) => (
-                <div key={wIdx} className="flex flex-col gap-1">
+              {gridWeeks.map((week) => (
+                <div key={week[0]?.dayKey} className="flex flex-col gap-1">
                   {week.map((day) =>
                     day.isFuture ? (
                       <div key={day.dayKey} className="h-3 w-3" aria-hidden />

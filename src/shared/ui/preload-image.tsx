@@ -115,17 +115,17 @@ export function PreloadImage({
       status={status}
       isRevealed={isRevealed}
       // WARN: Never while a preview is standing in — `object-contain` on a non-square asset lets the pulse show through the preview's own letterbox bars, which read as loading behind an image already on screen.
-      hasSkeleton={hasSkeleton && !hasPreview}
+      hasSkeleton={!!hasSkeleton && !hasPreview}
       hasDeferredSkeleton={hasDeferredSkeleton}
       blurhash={blurhash}
       blurhashRatio={blurhashRatio}
       blurhashFit={blurhashFit}
       // WARN: Never while a preview is standing in — that thumbnail is the same picture, already on screen, so saying it cannot be shown is plainly contradicted by what the reader is looking at.
-      isOfflineHeld={hasOfflineNotice && isAwaitingNetwork && !hasPreview}
+      isOfflineHeld={!!hasOfflineNotice && !!isAwaitingNetwork && !hasPreview}
       failureIcon={ImageOff}
     >
       {/* INFO: Its lifetime and the reason it never fades are both on `hasPreview` above; a same-URL pair here is one request, since the second reads the first out of the memory cache. */}
-      {hasPreview && (
+      {!!hasPreview && (
         // eslint-disable-next-line @next/next/no-img-element -- As the element below.
         <img
           className={cn("col-start-1 row-start-1 min-h-0 min-w-0", imgClassName)}

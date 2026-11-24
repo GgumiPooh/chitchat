@@ -99,7 +99,7 @@ export function ArchiveTile({
           draggable={false}
         />
         {/* WARN: REQUIREMENTS.md § 16.1. `PrivateRing`, not a ring class on `imgClassName` — a replaced element's own decoded content paints over its own inset box-shadow the same way a same-size child does (confirmed empirically; see the component's own doc). */}
-        {cell.onlyMe && <PrivateRing className="rounded-sm" />}
+        {!!cell.onlyMe && <PrivateRing className="rounded-sm" />}
         {/* INFO: DESIGN.md § 6.8. A ring rather than the bubble flash's `message-flash` wash — a photograph fills the cell, so nothing behind it is visible, and DESIGN.md § 7.10. rules out dimming one. */}
         {/* WARN: A sibling **above** the image, and mounted whether or not it is lit. An inset ring on the button paints under its own children, so the photograph covers it outright; and unmounting it on expiry would cut the fade rather than run it. */}
         <span
@@ -109,7 +109,7 @@ export function ArchiveTile({
           )}
           aria-hidden
         />
-        {cell.isVideo && (
+        {!!cell.isVideo && (
           <>
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="inline-flex size-8 items-center justify-center rounded-full bg-scrim/45">
@@ -123,7 +123,7 @@ export function ArchiveTile({
             )}
           </>
         )}
-        {isSelecting && (
+        {!!isSelecting && (
           <span
             className={cn(
               "absolute top-1 right-1 inline-flex size-5 items-center justify-center rounded-full border transition-colors",
@@ -132,7 +132,7 @@ export function ArchiveTile({
                 : "border-canvas/80 bg-scrim/25 backdrop-blur-xs",
             )}
           >
-            {isSelected && <Check className="size-3.5 text-on-primary" strokeWidth={3} />}
+            {!!isSelected && <Check className="size-3.5 text-on-primary" strokeWidth={3} />}
           </span>
         )}
       </button>

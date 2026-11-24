@@ -161,7 +161,7 @@ export function TimeLetterViewerSheet({
         )}
         bodyClassName="m-0! p-0! flex flex-col min-h-0 after:hidden!"
         hideCloseButton
-        isOpen={isOpen && !isUnsealed}
+        isOpen={!!isOpen && !isUnsealed}
         size="md"
         header={{
           title: "타임머신 편지 봉인",
@@ -190,7 +190,7 @@ export function TimeLetterViewerSheet({
       {/* 2. Unfolded Letter Paper (편지지: 모바일에서는 바텀시트, 데스크톱에서는 모달) */}
       <BottomSheet
         className={cn("overflow-hidden", LETTER_THEME_STYLES[letter.theme] ?? "", className)}
-        isOpen={isOpen && isUnsealed}
+        isOpen={!!isOpen && isUnsealed}
         header={{
           title: "타임머신 편지",
           isHidden: true,
@@ -233,7 +233,7 @@ export function TimeLetterViewerSheet({
           </div>
 
           {/* 2. Letter title (if provided) */}
-          {letter.title && (
+          {!!letter.title && (
             <div className="-mt-1">
               <span className={cn("text-title-sm font-medium italic opacity-85", themeStyle.title)}>
                 &ldquo;{letter.title}&rdquo;
@@ -256,7 +256,7 @@ export function TimeLetterViewerSheet({
           </div>
 
           {/* 5. Photo gallery grid (tap opens MediaViewer) */}
-          {letter.media && letter.media.length > 0 && (
+          {!!letter.media && letter.media.length > 0 && (
             <div className="space-y-xs pt-xs">
               <p className={cn("text-caption", themeStyle.dateStamp)}>
                 첨부된 추억 ({letter.media.length}장)
@@ -282,7 +282,7 @@ export function TimeLetterViewerSheet({
                       src={item.previewUrl}
                       alt="편지 첨부 미디어"
                     />
-                    {item.isVideo && (
+                    {!!item.isVideo && (
                       <div className="absolute right-1 bottom-1 rounded-sm bg-scrim/75 p-1 text-on-scrim">
                         <Video className="size-3.5" />
                       </div>
@@ -308,7 +308,7 @@ export function TimeLetterViewerSheet({
                 <Clock className="size-3.5" aria-hidden />
                 <span>타임머신 배달 기록</span>
               </span>
-              {journeyDuration && <span className="font-semibold">{journeyDuration}</span>}
+              {!!journeyDuration && <span className="font-semibold">{journeyDuration}</span>}
             </div>
             <div className="grid grid-cols-2 gap-sm pt-xs">
               <div>
@@ -323,9 +323,9 @@ export function TimeLetterViewerSheet({
           </div>
 
           {/* 8. Bottom action buttons */}
-          {(canEdit || canCancel) && (
+          {!!(canEdit || canCancel) && (
             <div className="flex items-center gap-sm pt-xs">
-              {canEdit && (
+              {!!canEdit && (
                 <Button
                   className="flex-1"
                   haptic
@@ -336,7 +336,7 @@ export function TimeLetterViewerSheet({
                   <span>편지 수정</span>
                 </Button>
               )}
-              {canCancel && (
+              {!!canCancel && (
                 <Button
                   className={canEdit ? "w-auto" : "w-full"}
                   buttonClassName="text-semantic-error hover:bg-semantic-error/10 active:bg-semantic-error/20"
@@ -351,7 +351,7 @@ export function TimeLetterViewerSheet({
             </div>
           )}
 
-          {letter.status === "sent" && onReply && !isSender && !letter.onlyMe && (
+          {letter.status === "sent" && !!onReply && !isSender && !letter.onlyMe && (
             <div className="pt-xs">
               <Button variant="primary" haptic onClick={handleReply}>
                 {replyButtonLabel}

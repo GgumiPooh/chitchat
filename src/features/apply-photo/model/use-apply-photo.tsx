@@ -5,10 +5,10 @@ import { useCallback, useState, type ReactNode } from "react";
 import { ApplyPhotoSheet, type ApplyPhotoSource } from "../ui/apply-photo-sheet";
 
 export type ApplyPhotoControl = {
-  /** Hand this to `MediaViewer`'s `onApplyPhoto`. */
-  open: (mediaId: MediaId, isVideo: boolean) => void;
   /** Render this beside the viewer, never inside its conditional. */
   sheet: ReactNode;
+  /** Hand this to `MediaViewer`'s `onApplyPhoto`. */
+  open: (mediaId: MediaId, isVideo: boolean) => void;
 };
 
 /**

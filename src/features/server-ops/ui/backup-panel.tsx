@@ -51,7 +51,7 @@ export function BackupPanel({ className, isOpsAvailable }: BackupPanelProps) {
   return (
     <section className={cn("flex flex-col", className)}>
       <h2 className="px-md pt-md pb-xs text-title-sm text-meta">백업</h2>
-      {isOpsAvailable && (
+      {!!isOpsAvailable && (
         <div className="px-md pb-sm">
           <Button
             disabled={isRunning}

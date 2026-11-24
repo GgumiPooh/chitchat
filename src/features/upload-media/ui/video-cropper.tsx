@@ -172,7 +172,7 @@ export function VideoCropper({
           </div>
         </div>
         <div className="relative min-h-0 flex-1">
-          {posterUrl && (
+          {!!posterUrl && (
             <Cropper
               ref={cropperRef}
               className="size-full"
@@ -334,7 +334,7 @@ function CropperVideoBackground({
   return (
     <>
       <CropperBackgroundImage ref={ref} className={className} cropper={cropper} />
-      {src && isAnimation && (
+      {!!src && !!isAnimation && (
         // eslint-disable-next-line @next/next/no-img-element -- An animated WebP has to loop as itself, and `next/image` would hand back a still frame of it.
         <img
           className={cn("advanced-cropper-background-image", className)}
@@ -343,7 +343,7 @@ function CropperVideoBackground({
           alt=""
         />
       )}
-      {src && !isAnimation && (
+      {!!src && !isAnimation && (
         <video
           ref={videoRef}
           className={cn("advanced-cropper-background-image", className)}

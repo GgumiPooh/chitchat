@@ -83,11 +83,11 @@ export function MediaGrid({
       style={{ width: MAX_EDGE }}
     >
       {renderCells()}
-      {isPending && !isFiles && (
+      {!!isPending && !isFiles && (
         // INFO: DESIGN.md § 6.5. Dims media under a scrim wash rather than applying container opacity, so the photo stays opaque and chat background never bleeds through.
         <span className="pointer-events-none absolute inset-0 bg-scrim/30" aria-hidden="true" />
       )}
-      {isPending && isUploading && encodeProgress === null && (
+      {!!isPending && !!isUploading && encodeProgress === null && (
         // INFO: The one progress affordance in the chat column. DESIGN.md § 6.5. dims an optimistic bubble rather than spinning it, so this reads as the dimmed bubble filling in.
         // INFO: DESIGN.md § 6.5.1. Withheld while `encodeProgress` is set — the centred percentage over the encoding cell is the phase's own indicator, and the byte bar would otherwise sit at 0% beside it.
         <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-scrim/45">
@@ -178,8 +178,8 @@ export function MediaGrid({
           <span className="text-caption font-medium text-meta">
             {cell.isVideo ? "동영상 (오피스 모드)" : "사진 (오피스 모드)"}
           </span>
-          {isOnlyMe && <PrivateRing className="rounded-md" />}
-          {isSilent && <SilentRing className="rounded-md" />}
+          {!!isOnlyMe && <PrivateRing className="rounded-md" />}
+          {!!isSilent && <SilentRing className="rounded-md" />}
         </div>
       );
     }
@@ -213,8 +213,8 @@ export function MediaGrid({
           {renderVideoOverlay(cell, 0)}
           {/* WARN: REQUIREMENTS.md § 16.1. `PrivateRing`, not a ring class on this span — `PreloadImage` fills the span exactly, so an inset ring here paints under it, and an outward one is clipped by the outer wrapper's `overflow-hidden`. */}
           {/* WARN: `rounded-md` matches the outer wrapper's own radius — `PrivateRing`'s box-shadow follows its own border-box, not the ancestor's, so left sharp it draws square corners inside the rounded clip. */}
-          {isOnlyMe && <PrivateRing className="rounded-md" />}
-          {isSilent && <SilentRing className="rounded-md" />}
+          {!!isOnlyMe && <PrivateRing className="rounded-md" />}
+          {!!isSilent && <SilentRing className="rounded-md" />}
         </span>
       </button>
     );
@@ -262,8 +262,8 @@ export function MediaGrid({
               <span className="text-micro font-medium text-meta">
                 {cell.isVideo ? "동영상" : "사진"}
               </span>
-              {isOnlyMe && <PrivateRing className="rounded-sm" />}
-              {isSilent && <SilentRing className="rounded-sm" />}
+              {!!isOnlyMe && <PrivateRing className="rounded-sm" />}
+              {!!isSilent && <SilentRing className="rounded-sm" />}
             </div>
           ) : (
             <button
@@ -289,8 +289,8 @@ export function MediaGrid({
               />
               {renderVideoOverlay(cell, index)}
               {/* WARN: REQUIREMENTS.md § 16.1. `PrivateRing`, not a ring class on this button — `overflow-hidden` above clips this element's children, and `PreloadImage` fills the button exactly either way. */}
-              {isOnlyMe && <PrivateRing className="rounded-sm" />}
-              {isSilent && <SilentRing className="rounded-sm" />}
+              {!!isOnlyMe && <PrivateRing className="rounded-sm" />}
+              {!!isSilent && <SilentRing className="rounded-sm" />}
             </button>
           ),
         )}

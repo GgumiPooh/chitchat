@@ -74,6 +74,27 @@ export type ChatStreamValue = {
    */
   chatBackgroundBlurhash: Nullable<string>;
   /**
+   * REQUIREMENTS.md § 8.15. The standing instruction either participant may set for
+   * every question 쨈미니 answers in the room, or `null` when none is set.
+   *
+   * WARN: Held here rather than passed down from a server render, for the same
+   * reason `chatBackgroundMediaId` is — either participant can change it, and the
+   * other must see it without navigating. It rides the same `user_changed` refetch.
+   */
+  llmSystemPrompt: Nullable<string>;
+  unreadCount: number;
+  /**
+   * AGENTS.md § 4.1. Bumped by the desktop rail's 첨부 button; `ChatRoom` opens
+   * `MediaPickerSheet` on a change, since the rail sits outside the room and has
+   * no state of its own to open it with.
+   */
+  /** A pending 첨부 from the rail — the room opens its picker and clears it. */
+  attachRequest: number;
+  /** Everyone but me who is composing right now. REQUIREMENTS.md § 8.12. */
+  typingUserIds: UserId[];
+  /** REQUIREMENTS.md § 8.4.1. The app is asleep and every request to our API is refused. */
+  isDormant: boolean;
+  /**
    * REQUIREMENTS.md § 12.2. Declared by whoever just wrote the wallpaper, with the id
    * the server answered.
    *
@@ -91,31 +112,10 @@ export type ChatStreamValue = {
    * refetches the payload it belongs to.
    */
   setChatBackgroundMediaId: (mediaId: Nullable<MediaId>) => void;
-  /**
-   * REQUIREMENTS.md § 8.15. The standing instruction either participant may set for
-   * every question 쨈미니 answers in the room, or `null` when none is set.
-   *
-   * WARN: Held here rather than passed down from a server render, for the same
-   * reason `chatBackgroundMediaId` is — either participant can change it, and the
-   * other must see it without navigating. It rides the same `user_changed` refetch.
-   */
-  llmSystemPrompt: Nullable<string>;
   /** REQUIREMENTS.md § 8.15. Declared by whoever just wrote the prompt, with the value the server echoed back. */
   setLlmSystemPrompt: (prompt: Nullable<string>) => void;
-  unreadCount: number;
-  /**
-   * AGENTS.md § 4.1. Bumped by the desktop rail's 첨부 button; `ChatRoom` opens
-   * `MediaPickerSheet` on a change, since the rail sits outside the room and has
-   * no state of its own to open it with.
-   */
-  /** A pending 첨부 from the rail — the room opens its picker and clears it. */
-  attachRequest: number;
   requestAttach: () => void;
   clearAttachRequest: () => void;
-  /** Everyone but me who is composing right now. REQUIREMENTS.md § 8.12. */
-  typingUserIds: UserId[];
-  /** REQUIREMENTS.md § 8.4.1. The app is asleep and every request to our API is refused. */
-  isDormant: boolean;
   subscribe: (listener: ChatStreamListener) => () => void;
   /** Declared by whichever screen is showing the conversation — it suppresses the badge and drives the read cursor. */
   setIsReading: (isReading: boolean) => void;
@@ -399,7 +399,7 @@ export function ChatStreamProvider({
       <ChatStreamHandlersContext.Provider value={handlers}>
         {children}
         {/* WARN: REQUIREMENTS.md § 8.4.1. The visible half, never `isDormant` — a departure sleeps silently, and an overlay raised on the way out is the one the app-switcher snapshot brings back. */}
-        {isDormantVisible && <DormantOverlay onWake={wake} />}
+        {!!isDormantVisible && <DormantOverlay onWake={wake} />}
       </ChatStreamHandlersContext.Provider>
     </ChatStreamContext.Provider>
   );

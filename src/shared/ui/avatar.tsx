@@ -114,7 +114,7 @@ export function Avatar({
         isTappable ? "size-full" : cn(SIZE_CLASS_NAME[size], className),
       )}
     >
-      {resolvedSrc && (
+      {!!resolvedSrc && (
         <AvatarPrimitive.Image
           className="aspect-square size-full animate-in object-cover duration-200 fade-in"
           src={resolvedSrc}
@@ -171,7 +171,7 @@ export function Avatar({
       ) : (
         button
       )}
-      {isViewerOpen && (
+      {!!isViewerOpen && (
         <MediaViewer cells={cells} initialIndex={0} onClose={() => setIsViewerOpen(false)} />
       )}
     </>

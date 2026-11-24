@@ -86,7 +86,7 @@ export function OfflineNavRail({
               >
                 <span className="relative">
                   <Icon className={cn("size-5", stateClassName)} strokeWidth={1.75} />
-                  {href === CALENDAR_ROUTE && hasEventToday && (
+                  {href === CALENDAR_ROUTE && !!hasEventToday && (
                     <span className="absolute -top-0.5 -right-1 size-1.5 rounded-full bg-primary" />
                   )}
                 </span>

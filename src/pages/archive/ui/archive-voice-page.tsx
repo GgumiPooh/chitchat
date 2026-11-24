@@ -188,7 +188,7 @@ function ArchiveVoicePageView({
           </div>
         )}
       </div>
-      {selection.isSelecting && (
+      {!!selection.isSelecting && (
         <ArchiveSelectionBar
           selectedCount={selectedCount}
           countUnit="개"
@@ -202,7 +202,7 @@ function ArchiveVoicePageView({
       {staging.editors}
       {removal.overlays}
       {/* WARN: DESIGN.md § 3.3. Portalled into the shell box, not positioned in this screen — an absolute strip left inside it (the document scroller's content) would sit at the bottom of every month ever loaded. */}
-      {isRecording && (
+      {!!isRecording && (
         <ShellOverlay>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-md pb-[calc(var(--bottom-inset,0px)+var(--spacing-md))]">
             <VoiceRecorderBar onDone={stageRecording} onClose={() => setIsRecording(false)} />

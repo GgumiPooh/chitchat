@@ -90,6 +90,7 @@
     "@ffmpeg/core": "0.12.10",
     "@svgr/webpack": "^8.1.0",
     "@tailwindcss/postcss": "^4",
+    "@tanstack/eslint-plugin-query": "^5.108.4",
     "@tanstack/react-query-devtools": "^5.100.14",
     "@types/lodash-es": "^4.17.12",
     "@types/mdast": "^4.0.4",

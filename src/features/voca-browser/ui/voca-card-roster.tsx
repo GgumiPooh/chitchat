@@ -70,7 +70,7 @@ export function VocaCardRoster({
             }}
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              {isSelectionMode && (
+              {!!isSelectionMode && (
                 <input
                   className="h-4 w-4 rounded border-hairline text-primary focus:ring-primary"
                   type="checkbox"

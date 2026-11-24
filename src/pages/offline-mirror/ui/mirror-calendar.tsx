@@ -177,9 +177,9 @@ export function MirrorCalendar({ className, participants }: MirrorCalendarProps)
           <div className="min-w-0">
             <h2 className="text-title-md text-ink" aria-live="polite">
               {formatDateWithWeekday(parseDayKey(dayKey))}
-              {observance && <span className="sr-only">, {observance}</span>}
+              {!!observance && <span className="sr-only">, {observance}</span>}
             </h2>
-            {observance && (
+            {!!observance && (
               <p className="mt-0.5 flex items-center gap-1.5 text-caption font-medium text-meta">
                 <span className="size-1.5 shrink-0 rounded-full bg-meta/60" aria-hidden="true" />
                 <span>{observance}</span>
@@ -190,7 +190,7 @@ export function MirrorCalendar({ className, participants }: MirrorCalendarProps)
             <EmptyState Icon={CalendarDays} description="이 날은 일정이 없어요" />
           ) : (
             <ul className="space-y-2xs">
-              {holiday && (
+              {!!holiday && (
                 <AgendaStaticRow
                   caption={holiday.isSubstitute ? "대체공휴일" : "공휴일"}
                   label={holiday.name}

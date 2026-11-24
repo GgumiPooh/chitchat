@@ -87,7 +87,7 @@ export function SelectableRow({
           isSelecting && "opacity-100",
         )}
       >
-        {isSelecting && isSelectable && (
+        {!!isSelecting && !!isSelectable && (
           <button
             className={cn(
               "pointer-events-auto flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
@@ -112,7 +112,7 @@ export function SelectableRow({
         )}
       >
         {/* WARN: Before the content and not after it. The row's own affordances that survive the sweep (`ReplyQuote`, `ExpandBodyButton`) take `pointer-events-auto` back, and a hit test picks the topmost element — painted last, this overlay would swallow them again. */}
-        {isSelecting && isSelectable && (
+        {!!isSelecting && !!isSelectable && (
           <button
             className="absolute inset-0 cursor-pointer"
             type="button"

@@ -128,7 +128,7 @@ export function TabBar({ className, hasEventToday = false }: TabBarProps) {
                           </Badge>
                         )}
                         {/* INFO: REQUIREMENTS.md § 11.5. A single dot, never a count — the calendar's news is that there is something today, not how much. */}
-                        {route === CALENDAR_ROUTE && hasEventToday && (
+                        {route === CALENDAR_ROUTE && !!hasEventToday && (
                           <span className="absolute -top-0.5 -right-1 size-1.5 rounded-full bg-primary" />
                         )}
                       </span>

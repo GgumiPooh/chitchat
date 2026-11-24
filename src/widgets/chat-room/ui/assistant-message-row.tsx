@@ -174,7 +174,7 @@ export function AssistantMessageRow({
                 DELETED_MESSAGE_TEXT
               ) : (
                 <>
-                  {replyTo && (
+                  {!!replyTo && (
                     // INFO: DESIGN.md § 6.10. The divider belongs to the bubble, exactly as it does in `MessageRow` — `REQUIREMENTS.md § 8.3.` prices it at this same call site.
                     <ReplyQuote
                       className="mb-2xs border-b border-quote-divider pb-2xs"
@@ -202,8 +202,8 @@ export function AssistantMessageRow({
                     <MarkdownBody isOnlyMe={message.onlyMe} text={message.text ?? ""} />
                   )}
                   {/* WARN: REQUIREMENTS.md § 8.3. `MessageRow`'s own note — never conditioned on the handler, which the estimate cannot see. */}
-                  {isTruncated && <ExpandBodyButton label="전체보기" onClick={onExpand} />}
-                  {isCollapsed && (
+                  {!!isTruncated && <ExpandBodyButton label="전체보기" onClick={onExpand} />}
+                  {!!isCollapsed && (
                     <ExpandBodyButton label="펼치기" Icon={ChevronDown} onClick={onUnfold} />
                   )}
                 </>
@@ -219,14 +219,14 @@ export function AssistantMessageRow({
               )}
             >
               {/* INFO: REQUIREMENTS.md § 8.19. `MessageRow`'s own marker line — an AI answer carries no unread count or § 16.1. mark to share it with. */}
-              {isBookmarked && (
+              {!!isBookmarked && (
                 <span className="flex h-[1lh] items-center" role="img" aria-label="책갈피">
                   <Bookmark className="size-3 fill-current" />
                 </span>
               )}
               {/* INFO: REQUIREMENTS.md § 16.1. `MessageRow`'s own shared line — the `BellOff` mark outermost, the mark's own aria-label carrying the meaning a bare glyph cannot. An assistant row is always `theirs`-shaped, so the order is `MessageRow`'s reversed one: the mark follows the time rather than leading it. */}
               <span className="flex h-[1lh] flex-row-reverse items-center gap-0.5">
-                {message.silent && (
+                {!!message.silent && (
                   <span className="flex items-center" role="img" aria-label="조용히 보낸 메시지">
                     <BellOff className="size-2.5" />
                   </span>
@@ -237,7 +237,7 @@ export function AssistantMessageRow({
             {renderHoverActions()}
           </div>
         </div>
-        {reactions.length > 0 && currentUserId && onToggleReaction && (
+        {reactions.length > 0 && !!currentUserId && !!onToggleReaction && (
           <ReactionBadges
             className="justify-start"
             reactions={reactions}
@@ -291,7 +291,7 @@ export function AssistantMessageRow({
           "pointer-events-none opacity-0 transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
         )}
       >
-        {followUp && (
+        {!!followUp && (
           <IconButton
             className="size-7"
             iconClassName="size-4"
@@ -300,7 +300,7 @@ export function AssistantMessageRow({
             onClick={followUp}
           />
         )}
-        {share && (
+        {!!share && (
           <IconButton
             className="size-7"
             iconClassName="size-4"

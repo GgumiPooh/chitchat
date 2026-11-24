@@ -34,17 +34,26 @@ function renderRichText(text: string, boldClassName = "font-bold text-primary"):
     return text;
   }
 
-  return parts.map((part, index) => {
+  let offset = 0;
+
+  return parts.map((part) => {
+    const startOffset = offset;
+    offset += part.length;
+
+    if (part.length === 0) {
+      return null;
+    }
+
     const match = /^<b>([\s\S]*?)<\/b>$/i.exec(part);
     if (match) {
       return (
-        <b key={index} className={boldClassName}>
+        <b key={`bold-${startOffset}`} className={boldClassName}>
           {match[1]}
         </b>
       );
     }
     const cleanPart = part.replace(/<\/?b>/gi, "");
-    return <span key={index}>{cleanPart}</span>;
+    return <span key={`text-${startOffset}`}>{cleanPart}</span>;
   });
 }
 
@@ -69,12 +78,20 @@ function renderBlankSentence(sentence: string, targetWord: string): ReactNode {
   }
 
   const parts = normalized.split(/(__VOCA_BLANK__|<b>[\s\S]*?<\/b>)/gi);
+  let offset = 0;
 
-  return parts.map((part, index) => {
+  return parts.map((part) => {
+    const startOffset = offset;
+    offset += part.length;
+
+    if (part.length === 0) {
+      return null;
+    }
+
     if (part === blankMarker) {
       return (
         <span
-          key={index}
+          key={`blank-${startOffset}`}
           className="mx-1.5 inline-block min-w-[80px] border-b-[2.5px] border-primary align-baseline font-bold text-transparent select-none sm:min-w-[96px]"
           aria-label="빈칸"
         >
@@ -86,14 +103,14 @@ function renderBlankSentence(sentence: string, targetWord: string): ReactNode {
     const boldMatch = /^<b>([\s\S]*?)<\/b>$/i.exec(part);
     if (boldMatch) {
       return (
-        <b key={index} className="font-semibold text-ink">
+        <b key={`bold-${startOffset}`} className="font-semibold text-ink">
           {boldMatch[1]}
         </b>
       );
     }
 
     const clean = part.replace(/<\/?b>/gi, "");
-    return <span key={index}>{clean}</span>;
+    return <span key={`text-${startOffset}`}>{clean}</span>;
   });
 }
 
@@ -159,11 +176,22 @@ function renderFilledSentence(sentence: string, targetWord: string): ReactNode {
   }
 
   const parts = normalized.split(/(__VOCA_WORD__|<b>[\s\S]*?<\/b>)/gi);
+  let offset = 0;
 
-  return parts.map((part, index) => {
+  return parts.map((part) => {
+    const startOffset = offset;
+    offset += part.length;
+
+    if (part.length === 0) {
+      return null;
+    }
+
     if (part === wordMarker) {
       return (
-        <b key={index} className="font-bold text-primary underline decoration-2 underline-offset-4">
+        <b
+          key={`word-${startOffset}`}
+          className="font-bold text-primary underline decoration-2 underline-offset-4"
+        >
           {targetWord}
         </b>
       );
@@ -172,14 +200,14 @@ function renderFilledSentence(sentence: string, targetWord: string): ReactNode {
     const boldMatch = /^<b>([\s\S]*?)<\/b>$/i.exec(part);
     if (boldMatch) {
       return (
-        <b key={index} className="font-semibold text-ink">
+        <b key={`bold-${startOffset}`} className="font-semibold text-ink">
           {boldMatch[1]}
         </b>
       );
     }
 
     const clean = part.replace(/<\/?b>/gi, "");
-    return <span key={index}>{clean}</span>;
+    return <span key={`text-${startOffset}`}>{clean}</span>;
   });
 }
 
@@ -376,7 +404,7 @@ export function CardFace({
           </div>
 
           {/* Definition box */}
-          {sanitizedDefinition && (
+          {!!sanitizedDefinition && (
             <div className="w-full rounded-2xl bg-surface-soft/80 px-5 py-3.5 text-center sm:rounded-2xl sm:px-7 sm:py-4.5">
               <p className="text-body-md leading-relaxed text-body italic sm:text-body-lg">
                 {sanitizedDefinition}
@@ -406,7 +434,7 @@ export function CardFace({
             <span className="text-white inline-flex items-center justify-center rounded-full bg-ai px-2.5 py-0.5 text-caption font-bold tracking-wider uppercase dark:text-canvas">
               {formatPos(card.pos)}
             </span>
-            {card.pronunciation && (
+            {!!card.pronunciation && (
               <span className="font-mono text-body-md text-meta sm:text-body-lg">
                 {card.pronunciation}
               </span>
@@ -454,7 +482,7 @@ export function CardFace({
 
         {/* Section Cards: Confusable, Collocations, Word Family, Examples */}
         <div className="space-y-3.5 pt-2">
-          {card.confusable && (
+          {!!card.confusable && (
             <div className="space-y-1.5 rounded-2xl border border-hairline/80 bg-surface-soft/40 p-4 shadow-2xs sm:p-5">
               <span className="block text-caption font-bold tracking-wider text-ai uppercase">
                 Confusable
@@ -463,7 +491,7 @@ export function CardFace({
             </div>
           )}
 
-          {card.collocations && (
+          {!!card.collocations && (
             <div className="space-y-1.5 rounded-2xl border border-hairline/80 bg-surface-soft/40 p-4 shadow-2xs sm:p-5">
               <span className="block text-caption font-bold tracking-wider text-ai uppercase">
                 Collocations
@@ -472,7 +500,7 @@ export function CardFace({
             </div>
           )}
 
-          {card.wordFamily && (
+          {!!card.wordFamily && (
             <div className="space-y-1.5 rounded-2xl border border-hairline/80 bg-surface-soft/40 p-4 shadow-2xs sm:p-5">
               <span className="block text-caption font-bold tracking-wider text-ai uppercase">
                 Word Family
@@ -481,17 +509,29 @@ export function CardFace({
             </div>
           )}
 
-          {card.examples && card.examples.length > 0 && (
+          {!!card.examples && card.examples.length > 0 && (
             <div className="space-y-2.5 rounded-2xl border border-hairline/80 bg-surface-soft/40 p-4 shadow-2xs sm:p-5">
               <span className="block text-caption font-bold tracking-wider text-ai uppercase">
                 Examples
               </span>
               <ul className="divide-y divide-hairline/50 text-body-md text-ink sm:text-body-lg">
-                {card.examples.slice(0, 3).map((example, idx) => (
-                  <li key={idx} className={cn("leading-relaxed", idx > 0 && "pt-3")}>
-                    {renderRichText(example, "font-bold text-primary")}
-                  </li>
-                ))}
+                {(() => {
+                  const seen = new Map<string, number>();
+
+                  return card.examples.slice(0, 3).map((example, idx) => {
+                    const count = seen.get(example) ?? 0;
+                    seen.set(example, count + 1);
+
+                    return (
+                      <li
+                        key={`${example}-${count}`}
+                        className={cn("leading-relaxed", idx > 0 && "pt-3")}
+                      >
+                        {renderRichText(example, "font-bold text-primary")}
+                      </li>
+                    );
+                  });
+                })()}
               </ul>
             </div>
           )}

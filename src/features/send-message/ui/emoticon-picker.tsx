@@ -2275,26 +2275,23 @@ function SearchPane({
                         isKeyboardDriven={isKeyboardDriven}
                         isRevealed={item.id === revealedId}
                         isMini={packTypes.get(item.packId) === "mini"}
-                        isAssetBlocked={isOfficeMode && isPackHidden(item.packId)}
+                        isAssetBlocked={!!isOfficeMode && isPackHidden(item.packId)}
                         onSelect={onSelect}
                         onFocusCell={onFocusCell}
                       />
                     ))}
-                    {isPending &&
+                    {!!isPending &&
                       results.length <= 1 &&
-                      Array.from({
-                        length: Math.max(
-                          0,
-                          searchVisibleRows * EMOTICON_GRID_COLUMNS - results.length,
-                        ),
-                      }).map((_, index) => (
-                        <div key={`search-skeleton-${index}`} className="flex" aria-hidden>
+                      toSkeletonSlots(
+                        Math.max(0, searchVisibleRows * EMOTICON_GRID_COLUMNS - results.length),
+                      ).map((slot) => (
+                        <div key={`search-skeleton-${slot}`} className="flex" aria-hidden>
                           <div className="emoticon-cell w-full p-2xs">
                             <Skeleton className="size-full rounded-sm" />
                           </div>
                         </div>
                       ))}
-                    {hasMoreSearch && (!isPending || results.length > 1) && (
+                    {!!hasMoreSearch && (!isPending || results.length > 1) && (
                       <button
                         className={cn(
                           "flex emoticon-cell w-full cursor-pointer flex-col items-center justify-center rounded-sm text-body-sm text-meta transition-colors select-none [-webkit-touch-callout:none] hover:bg-surface-soft hover:text-body focus-visible:bg-primary-tint focus-visible:text-body focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset active:bg-surface-soft active:text-body",
@@ -2360,8 +2357,8 @@ function SearchPane({
                     aria-label={revealedPack?.name ?? "이모티콘팩"}
                   >
                     {isRevealedPackPending
-                      ? Array.from({ length: isMini ? 18 : 12 }).map((_, index) => (
-                          <div key={index} className="flex" aria-hidden>
+                      ? toSkeletonSlots(isMini ? 18 : 12).map((slot) => (
+                          <div key={`revealed-pack-skeleton-${slot}`} className="flex" aria-hidden>
                             <div
                               className={cn(
                                 isMini ? "square-cell" : "emoticon-cell",
@@ -2389,7 +2386,7 @@ function SearchPane({
                               isKeyboardDriven={isKeyboardDriven}
                               isRevealed={false}
                               isMini={isMini}
-                              isAssetBlocked={isOfficeMode && isPackHidden(item.packId)}
+                              isAssetBlocked={!!isOfficeMode && isPackHidden(item.packId)}
                               onSelect={onSelect}
                               onFocusCell={onFocusCell}
                             />
@@ -2422,8 +2419,8 @@ function SearchPane({
                   aria-label={revealedPack?.name ?? "이모티콘팩"}
                 >
                   {isRevealedPackPending
-                    ? Array.from({ length: isMini ? 18 : 12 }).map((_, index) => (
-                        <div key={index} className="flex" aria-hidden>
+                    ? toSkeletonSlots(isMini ? 18 : 12).map((slot) => (
+                        <div key={`pack-skeleton-${slot}`} className="flex" aria-hidden>
                           <div
                             className={cn(isMini ? "square-cell" : "emoticon-cell", "w-full p-2xs")}
                           >
@@ -2442,7 +2439,7 @@ function SearchPane({
                           isKeyboardDriven={isKeyboardDriven}
                           isRevealed={packIndex === 0 && item.id === revealedId}
                           isMini={isMini}
-                          isAssetBlocked={isOfficeMode && isPackHidden(item.packId)}
+                          isAssetBlocked={!!isOfficeMode && isPackHidden(item.packId)}
                           onSelect={onSelect}
                           onFocusCell={onFocusCell}
                         />
@@ -2450,7 +2447,7 @@ function SearchPane({
                 </div>
               </section>
             )}
-            {hasFailed && (
+            {!!hasFailed && (
               <p className="mt-xs shrink-0 touch-pan-y text-center text-body-sm text-meta">
                 {SEARCH_FAILED_MESSAGE}
               </p>
@@ -2489,25 +2486,25 @@ function SearchPane({
                   isKeyboardDriven={isKeyboardDriven}
                   isRevealed={item.id === revealedId}
                   isMini={packTypes.get(item.packId) === "mini"}
-                  isAssetBlocked={isOfficeMode && isPackHidden(item.packId)}
+                  isAssetBlocked={!!isOfficeMode && isPackHidden(item.packId)}
                   onSelect={onSelect}
                   onFocusCell={onFocusCell}
                 />
               ))}
-              {isLoadingMore &&
-                Array.from({ length: EMOTICON_GRID_COLUMNS }).map((_, index) => (
-                  <div key={`search-loading-${index}`} className="flex" aria-hidden>
+              {!!isLoadingMore &&
+                toSkeletonSlots(EMOTICON_GRID_COLUMNS).map((slot) => (
+                  <div key={`search-loading-${slot}`} className="flex" aria-hidden>
                     <div className="emoticon-cell w-full p-2xs">
                       <Skeleton className="size-full rounded-sm" />
                     </div>
                   </div>
                 ))}
             </div>
-            {hasMore && onLoadMore && (
+            {!!hasMore && !!onLoadMore && (
               <LoadMoreSentinel key={results.length} rootRef={rowRef} onVisible={onLoadMore} />
             )}
             {/* WARN: § 13.9.1. A failed search still has a row when § 13.9. put the tapped item in it, and `toEmptyMessage` is only ever reached by an empty one — so without this the reveal was the one path where a failure said nothing at all. It costs the cells a line of height, and only while the sentence is up. */}
-            {hasFailed && (
+            {!!hasFailed && (
               <p className="shrink-0 touch-pan-y text-center text-body-sm text-meta">
                 {SEARCH_FAILED_MESSAGE}
               </p>
@@ -2676,4 +2673,8 @@ function TabButton({
 
 function findPack(packs: EmoticonPackSummary[], id: string) {
   return packs.find((pack) => pack.id === id);
+}
+
+function toSkeletonSlots(count: number): number[] {
+  return Array.from({ length: count }, (_, slot) => slot);
 }

@@ -494,7 +494,7 @@ function TimeLettersPageView({
             </div>
           )}
 
-          {!isFilterLoading && hasMore && !isLoadingMore && (
+          {!isFilterLoading && !!hasMore && !isLoadingMore && (
             <LoadMoreSentinel
               key={`desktop-sentinel-${letters.length}`}
               rootRef={sidePanelScrollerRef}
@@ -502,7 +502,7 @@ function TimeLettersPageView({
             />
           )}
 
-          {!isFilterLoading && isLoadingMore && (
+          {!isFilterLoading && !!isLoadingMore && (
             <div className="flex justify-center py-md" aria-label="편지 목록을 불러오는 중">
               <RotateCw className="size-5 animate-spin text-meta" />
             </div>
@@ -587,11 +587,11 @@ function TimeLettersPageView({
           </div>
         )}
 
-        {!isFilterLoading && hasMore && !isLoadingMore && (
+        {!isFilterLoading && !!hasMore && !isLoadingMore && (
           <LoadMoreSentinel key={`mobile-sentinel-${letters.length}`} onVisible={loadMore} />
         )}
 
-        {!isFilterLoading && isLoadingMore && (
+        {!isFilterLoading && !!isLoadingMore && (
           <div className="flex justify-center py-md" aria-label="편지를 불러오는 중">
             <RotateCw className="size-5 animate-spin text-meta" />
           </div>
@@ -632,7 +632,7 @@ function TimeLettersPageView({
                     </span>
                   </div>
 
-                  {isScheduled && isSender && (
+                  {!!isScheduled && !!isSender && (
                     <div className="flex items-center gap-1.5">
                       <Button
                         className="w-auto"
@@ -703,7 +703,7 @@ function TimeLettersPageView({
                     </div>
 
                     {/* Title (if provided) */}
-                    {selectedLetter.title && (
+                    {!!selectedLetter.title && (
                       <div className="-mt-1">
                         <span
                           className={cn(
@@ -729,7 +729,7 @@ function TimeLettersPageView({
                     </div>
 
                     {/* Attached Photos / Videos */}
-                    {selectedLetter.media && selectedLetter.media.length > 0 && (
+                    {!!selectedLetter.media && selectedLetter.media.length > 0 && (
                       <div className="mt-md flex flex-col gap-xs">
                         <span
                           className={cn("text-caption font-semibold", selectedThemeStyle.dateStamp)}
@@ -750,7 +750,7 @@ function TimeLettersPageView({
                                 alt="첨부 사진"
                                 src={mediaItem.previewUrl}
                               />
-                              {mediaItem.isVideo && (
+                              {!!mediaItem.isVideo && (
                                 <div className="absolute inset-0 flex items-center justify-center bg-scrim/30 text-on-primary">
                                   <Video className="size-6" />
                                 </div>
@@ -788,7 +788,7 @@ function TimeLettersPageView({
                           <Clock className="size-3.5" aria-hidden />
                           <span>타임머신 배달 기록</span>
                         </span>
-                        {selectedJourneyDuration && (
+                        {!!selectedJourneyDuration && (
                           <span className="font-semibold">{selectedJourneyDuration}</span>
                         )}
                       </div>
@@ -830,7 +830,7 @@ function TimeLettersPageView({
       </div>
 
       {/* Mobile Viewer BottomSheet */}
-      {selectedLetter && (
+      {!!selectedLetter && (
         <TimeLetterViewerSheet
           isOpen={isMobileViewerOpen}
           isSender={isSender}

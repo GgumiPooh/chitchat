@@ -44,8 +44,8 @@ export function ServerSettingsPage({ className, isOpsAvailable }: ServerSettings
         <OfflineStaleNotice />
         {/* INFO: The backup list is the one block whose height arrives late, so it stays last — under it, every fetch nudged the sections above down the screen. */}
         {/* INFO: 삭제 파일 회수 above 고아 파일 정리, routine before exceptional: the safe button is the one a thumb lands on first, and the destructive pair sits below where it has to be reached for. */}
-        {isOpsAvailable && <PurgePanel />}
-        {isOpsAvailable && <OrphanPanel />}
+        {!!isOpsAvailable && <PurgePanel />}
+        {!!isOpsAvailable && <OrphanPanel />}
         <BackupPanel isOpsAvailable={isOpsAvailable} />
       </div>
     </div>

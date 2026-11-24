@@ -139,7 +139,7 @@ export function UpcomingCard({
           ))}
         </ul>
       )}
-      {hasMore && (
+      {!!hasMore && (
         // WARN: DESIGN.md § 7.15.1. `keepsScroll` — this row runs the width of the card, on the document scroller (`AGENTS.md § 4.4.`), and a bare switch overlay would claim a finger's scroll before the page saw it.
         <HapticTarget
           className="flex w-full"

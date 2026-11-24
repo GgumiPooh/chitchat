@@ -124,7 +124,7 @@ function UserProfileOverlay({
         aria-modal="true"
         aria-label={`${participant.name} 프로필`}
       >
-        {effectiveProfileBackgroundMediaId && (
+        {!!effectiveProfileBackgroundMediaId && (
           // WARN: DESIGN.md § 3.4. The photo is held at the *large* viewport height and anchored to the top, because the § 12.1. editor sheet raises the keyboard over this screen — and this box follows it, so an `inset-0` cover would re-crop and rescale the photo on every frame of the slide. The clipping wrapper keeps the taller box from painting past the shell.
           // WARN: `lvh` and not the visual viewport, `dvh`, or `documentElement.clientHeight` — a keyboard moves every one of those on one engine or the other, `dvh` and the layout viewport under Chromium's `interactive-widget=resizes-content` (which this app sets).
           <div className="absolute inset-0 overflow-hidden">
@@ -148,7 +148,7 @@ function UserProfileOverlay({
             aria-label="닫기"
             onClick={onClose}
           />
-          {isMine && (
+          {!!isMine && (
             <IconButton
               className="text-on-scrim hover:bg-on-scrim/15 hover:text-on-scrim"
               Icon={Pencil}
@@ -184,7 +184,7 @@ function UserProfileOverlay({
           )}
         </div>
       </div>
-      {isMine && (
+      {!!isMine && (
         <ProfileEditorSheet
           // WARN: Keyed by what it seeds from, for `ProfileSettingsRow`'s reason — the sheet holds the name in its own state, so a save has to remount it or the next open reseeds from the value that was replaced.
           key={`${participant.name}:${participant.avatarMediaId}:${participant.profileBackgroundMediaId}`}
@@ -233,7 +233,7 @@ function LlmProfileOverlay({ className, overlayRef, subject, onClose }: LlmProfi
         aria-modal="true"
         aria-label={`${branding.name} 프로필`}
       >
-        {branding.backgroundSrc && (
+        {!!branding.backgroundSrc && (
           <div className="absolute inset-0 overflow-hidden">
             <div className="absolute inset-x-0 top-0 h-[100lvh]">
               {/* eslint-disable-next-line @next/next/no-img-element -- a static asset under `public/llm`, not a stored `media` row `next/image` would otherwise optimize */}
@@ -266,7 +266,7 @@ function LlmProfileOverlay({ className, overlayRef, subject, onClose }: LlmProfi
             </span>
           )}
           <p className="text-title-md text-on-scrim">{branding.name}</p>
-          {subject.modelId && <p className="text-caption text-on-scrim/70">{subject.modelId}</p>}
+          {!!subject.modelId && <p className="text-caption text-on-scrim/70">{subject.modelId}</p>}
         </div>
       </div>
     </ShellOverlay>

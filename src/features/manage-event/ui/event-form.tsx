@@ -167,7 +167,7 @@ export function EventForm({
               );
             })}
           </div>
-          {hadCustomRecurrence && (
+          {!!hadCustomRecurrence && (
             <p className="text-caption text-meta">
               {draft.recurrence === "custom"
                 ? "Google 캘린더에서 설정된 맞춤 반복 일정이에요"
@@ -188,7 +188,7 @@ export function EventForm({
                 aria-label="반복 종료일"
                 onChange={(event) => onUpdate({ recurrenceUntil: event.target.value })}
               />
-              {draft.recurrenceUntil && (
+              {!!draft.recurrenceUntil && (
                 <Chip
                   haptic
                   aria-label="반복 종료일 삭제하고 계속 반복"
@@ -250,7 +250,7 @@ export function EventForm({
           }
         />
 
-        {!isEditing && writableCalendars && writableCalendars.length >= 2 && (
+        {!isEditing && !!writableCalendars && writableCalendars.length >= 2 && (
           <div className="space-y-xs">
             <Label>Google 캘린더 선택</Label>
             <div
@@ -294,12 +294,12 @@ export function EventForm({
 
       <div className="space-y-xs">
         {/* INFO: DESIGN.md § 8.1. A disabled button that will not say why is the form's worst moment — the two states a filled-in draft can be stuck in are named here rather than left to be guessed at. */}
-        {issue && (
+        {!!issue && (
           <p className="text-body-sm text-semantic-error" role="alert">
             {issue}
           </p>
         )}
-        {!issue && isBlocked && (
+        {!issue && !!isBlocked && (
           <p className="text-body-sm text-meta" role="status">
             {OFFLINE_MESSAGES.save}
           </p>

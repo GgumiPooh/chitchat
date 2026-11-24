@@ -41,7 +41,7 @@ export function PushSoundRow({ className }: PushSoundRowProps) {
       label="알림 소리"
       trailing={
         <Switch
-          checked={!isLockedByOffice && isActionable && soundEnabled}
+          checked={!isLockedByOffice && !!isActionable && soundEnabled}
           disabled={isBusy || isSoundBusy || !isActionable || isLockedByOffice}
           haptic
           isOfflineGated

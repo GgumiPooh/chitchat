@@ -534,7 +534,7 @@ export function TimeLetterComposeSheet({
       >
         <div className="space-y-lg pt-xs">
           {/* Draft restore banner (create mode only) */}
-          {!isEditMode && pendingDraft && (
+          {!isEditMode && !!pendingDraft && (
             <div
               className="flex items-center justify-between gap-sm rounded-lg border border-hairline-strong bg-surface-soft p-sm"
               role="status"
@@ -606,19 +606,19 @@ export function TimeLetterComposeSheet({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <label className="text-caption text-meta">편지 내용</label>
-                {isEditMode && saveStatus === "saving" && (
+                {!!isEditMode && saveStatus === "saving" && (
                   <span className="flex items-center gap-1 text-[11px] text-meta">
                     <RotateCw className="size-3 animate-spin text-primary" aria-hidden />
                     <span>자동 저장 중...</span>
                   </span>
                 )}
-                {isEditMode && saveStatus === "saved" && (
+                {!!isEditMode && saveStatus === "saved" && (
                   <span className="flex items-center gap-1 text-[11px] text-primary">
                     <Check className="size-3" aria-hidden />
                     <span>저장됨</span>
                   </span>
                 )}
-                {isEditMode && saveStatus === "error" && (
+                {!!isEditMode && saveStatus === "error" && (
                   <span className="text-[11px] text-semantic-error">저장 실패</span>
                 )}
               </div>
@@ -682,7 +682,7 @@ export function TimeLetterComposeSheet({
                     src={item.previewUrl}
                   />
 
-                  {item.isVideo && (
+                  {!!item.isVideo && (
                     <div className="absolute bottom-1 left-1 rounded bg-scrim/70 px-1 py-0.5 text-[10px] text-on-scrim">
                       동영상
                     </div>
@@ -770,7 +770,7 @@ export function TimeLetterComposeSheet({
           <section className="space-y-sm">
             <div className="flex items-center justify-between">
               <label className="text-caption text-meta">도착 일시</label>
-              {dateValidation.scheduledDate && dateValidation.isValid && (
+              {!!dateValidation.scheduledDate && !!dateValidation.isValid && (
                 <span className="text-caption text-primary">
                   {dateValidation.scheduledDate.toLocaleDateString("ko-KR", {
                     day: "numeric",
@@ -824,7 +824,7 @@ export function TimeLetterComposeSheet({
             </div>
 
             {/* Date validation issue warning */}
-            {!dateValidation.isValid && dateValidation.issue && (
+            {!dateValidation.isValid && !!dateValidation.issue && (
               <p className="text-caption text-semantic-error" role="alert">
                 {dateValidation.issue}
               </p>

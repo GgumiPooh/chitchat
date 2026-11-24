@@ -285,13 +285,13 @@ export function MiniEmoticonSheet({
 
               {row.type === "recents-row" && (
                 <div className="square-grid-6 pb-2 [--square-grid-gap:var(--spacing-xs)]">
-                  {row.items.map((recent, itemIdx) => {
+                  {row.items.map((recent) => {
                     if (recent.kind === "emoji") {
                       const isSelected = activeEmojiSet?.has(recent.value) ?? false;
 
                       return (
                         <HapticTarget
-                          key={`recent-emoji-${recent.value}-${itemIdx}`}
+                          key={`recent-emoji-${recent.value}`}
                           className="flex square-cell"
                           overlayClassName="touch-pan-y"
                           keepsScroll
@@ -320,7 +320,7 @@ export function MiniEmoticonSheet({
 
                     return (
                       <RecentMiniEmoticonButton
-                        key={`recent-emoticon-${recent.value}-${itemIdx}`}
+                        key={`recent-emoticon-${recent.value}`}
                         isSelected={isSelected}
                         itemId={recent.value}
                         isAssetBlocked={isRecentAssetBlocked}
@@ -373,7 +373,7 @@ export function MiniEmoticonSheet({
                       key={item.id}
                       isSelected={activeItemSet?.has(item.id) ?? false}
                       item={item}
-                      isAssetBlocked={isOfficeMode && isPackHidden(item.packId)}
+                      isAssetBlocked={!!isOfficeMode && isPackHidden(item.packId)}
                       onSelect={() => handleSelectEmoticon(item)}
                     />
                   ))}
@@ -389,7 +389,7 @@ export function MiniEmoticonSheet({
   return (
     <ExpandableSheet
       className={className}
-      isOpen={isOpen && messageId !== null}
+      isOpen={!!isOpen && messageId !== null}
       header={{ title: "리액션", isHidden: true }}
       onClose={onClose}
     >
@@ -398,17 +398,21 @@ export function MiniEmoticonSheet({
   );
 }
 
-function MiniEmoticonCellButton({
-  item,
-  isSelected = false,
-  isAssetBlocked = false,
-  onSelect,
-}: {
+type MiniEmoticonCellButtonProps = {
+  className?: string;
   item: Emoticon;
   isSelected?: boolean;
   isAssetBlocked?: boolean;
   onSelect: () => void;
-}) {
+};
+
+function MiniEmoticonCellButton({
+  className,
+  item,
+  isSelected = false,
+  isAssetBlocked = false,
+  onSelect,
+}: MiniEmoticonCellButtonProps) {
   // INFO: 화면에 노출될 때만 무한 반복 재생
   const { ref: replayRef, replayToken } = useViewportReplay(
     isAssetBlocked ? undefined : MINI_ANIMATION_LOOP_INTERVAL,
@@ -418,7 +422,11 @@ function MiniEmoticonCellButton({
     : toEmoticonAssetUrl(item.id, "animated-image", item.version);
 
   return (
-    <HapticTarget className="flex square-cell" overlayClassName="touch-pan-y" keepsScroll>
+    <HapticTarget
+      className={cn("flex square-cell", className)}
+      overlayClassName="touch-pan-y"
+      keepsScroll
+    >
       <button
         ref={isAssetBlocked ? undefined : replayRef}
         className={cn(
@@ -456,24 +464,32 @@ function MiniEmoticonCellButton({
   );
 }
 
-function RecentMiniEmoticonButton({
-  itemId,
-  isSelected = false,
-  isAssetBlocked = false,
-  onSelect,
-}: {
+type RecentMiniEmoticonButtonProps = {
+  className?: string;
   itemId: EmoticonItemId;
   isSelected?: boolean;
   isAssetBlocked?: boolean;
   onSelect: () => void;
-}) {
+};
+
+function RecentMiniEmoticonButton({
+  className,
+  itemId,
+  isSelected = false,
+  isAssetBlocked = false,
+  onSelect,
+}: RecentMiniEmoticonButtonProps) {
   const { ref: replayRef, replayToken } = useViewportReplay(
     isAssetBlocked ? undefined : MINI_ANIMATION_LOOP_INTERVAL,
   );
   const emoticonAssetUrl = isAssetBlocked ? "" : toEmoticonAssetUrl(itemId, "animated-image");
 
   return (
-    <HapticTarget className="flex square-cell" overlayClassName="touch-pan-y" keepsScroll>
+    <HapticTarget
+      className={cn("flex square-cell", className)}
+      overlayClassName="touch-pan-y"
+      keepsScroll
+    >
       <button
         ref={isAssetBlocked ? undefined : replayRef}
         className={cn(

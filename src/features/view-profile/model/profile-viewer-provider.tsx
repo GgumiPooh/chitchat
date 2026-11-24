@@ -79,7 +79,7 @@ export function ProfileViewerProvider({ children, currentUserId }: ProfileViewer
   return (
     <ProfileViewerContext.Provider value={value}>
       {children}
-      {subject && (
+      {!!subject && (
         <ProfileOverlay subject={subject} currentUserId={currentUserId} onClose={closeProfile} />
       )}
     </ProfileViewerContext.Provider>

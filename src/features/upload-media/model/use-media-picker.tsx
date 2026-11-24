@@ -17,8 +17,6 @@ export type UseMediaPickerParams = {
 };
 
 export type MediaPicker = {
-  /** Opens the OS picker on the caller's own call stack, with the app held awake across it (REQUIREMENTS.md § 8.4.1.). */
-  open: () => void;
   /**
    * The hidden input `open` drives.
    *
@@ -27,6 +25,8 @@ export type MediaPicker = {
    * `change` the user's pick fires would land on nothing.
    */
   input: ReactNode;
+  /** Opens the OS picker on the caller's own call stack, with the app held awake across it (REQUIREMENTS.md § 8.4.1.). */
+  open: () => void;
 };
 
 /**

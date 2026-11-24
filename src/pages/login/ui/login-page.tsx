@@ -37,7 +37,7 @@ export function LoginPage({ className, error }: LoginPageProps) {
           <p className="text-center text-caption text-meta-soft">
             초대된 계정만 로그인할 수 있어요
           </p>
-          {IS_DEV_LOGIN_ENABLED && <DevLoginForm className="pt-md" />}
+          {!!IS_DEV_LOGIN_ENABLED && <DevLoginForm className="pt-md" />}
         </div>
       </Container>
     </main>

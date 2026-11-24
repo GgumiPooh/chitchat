@@ -2226,7 +2226,7 @@ export function ChatRoom({
       }}
       {...fileDrop.handlers}
     >
-      {effectiveChatBackgroundMediaId && (
+      {!!effectiveChatBackgroundMediaId && (
         <ChatBackdrop mediaId={effectiveChatBackgroundMediaId} blurhash={chatBackgroundBlurhash} />
       )}
       {rows.length === 0 && !isSwitchingMode && activeFilterMode === (notifyMode === "onlyMe") ? (
@@ -2240,7 +2240,7 @@ export function ChatRoom({
             />
           </div>
           {/* INFO: REQUIREMENTS.md § 8.12. An empty room renders no scroller for the indicator to sit in, and this is exactly when it matters most — the other person composing the conversation's first message. Positioned where that message will land. */}
-          {typist && (
+          {!!typist && (
             <TypingIndicator
               className="absolute inset-x-0 bottom-(--chat-bottom-gap)"
               typist={typist}
@@ -2340,7 +2340,7 @@ export function ChatRoom({
           >
             <div className="relative mx-auto w-full max-w-(--content-max-width)">
               <div className="absolute right-md bottom-0 flex flex-col items-end gap-xs">
-                {composerCorner && (
+                {!!composerCorner && (
                   <div
                     className={cn(
                       "transition-all duration-150",
@@ -2348,8 +2348,8 @@ export function ChatRoom({
                         ? "pointer-events-auto translate-y-0 opacity-100"
                         : "pointer-events-none translate-y-1 opacity-0",
                     )}
-                    inert={isAtBottom && !hasNewer}
-                    aria-hidden={isAtBottom && !hasNewer}
+                    inert={!!isAtBottom && !hasNewer}
+                    aria-hidden={!!isAtBottom && !hasNewer}
                   >
                     {composerCorner}
                   </div>
@@ -2364,7 +2364,7 @@ export function ChatRoom({
           </div>
         </>
       )}
-      {(isSwitchingMode || activeFilterMode !== (notifyMode === "onlyMe")) && (
+      {!!(isSwitchingMode || activeFilterMode !== (notifyMode === "onlyMe")) && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-md pb-(--chat-bottom-gap)">
           <LoaderCircle className="size-6 animate-spin text-meta-soft" />
         </div>
@@ -2386,7 +2386,7 @@ export function ChatRoom({
               style={{ transform: composerDragTransform }}
             >
               {/* INFO: REQUIREMENTS.md § 9.3. Tops the composer stack while it is up, clearing the history by the same `xs` every other row in this position does (DESIGN.md § 6.6.). It replaces nothing — a recording is sent outright, so there is no tray for it to compete with. */}
-              {isRecording && (
+              {!!isRecording && (
                 <VoiceRecorderBar
                   className="mx-md mt-xs mb-2xs"
                   onDone={sendVoice}
@@ -2425,7 +2425,7 @@ export function ChatRoom({
               {/* WARN: § 13.6. `bottom-full` is above the composer, which the sheet never moves, clamped at the header for a short viewport (the wrapper is still composer + spacer at rest). */}
               {/* WARN: No `z-` of its own, so the sheet's `z-10` covers it once that is dragged over the composer — a card floating in the middle of a full-height grid reads as part of the grid. */}
               {/* WARN: REQUIREMENTS.md § 8.13. Withheld while correcting, for the reason the tray above is — it is still staged and it returns on cancel. */}
-              {stagedEmoticon && editingId === null && (
+              {!!stagedEmoticon && editingId === null && (
                 <div className="absolute inset-x-0 bottom-[min(100%,calc(var(--chat-screen-height)_-_var(--app-header-inset)_-_var(--emoticon-preview-height)_-_var(--spacing-xs)))]">
                   <EmoticonPreview
                     key={stagedEmoticon.id}
@@ -2494,7 +2494,7 @@ export function ChatRoom({
               }}
               onTransitionEnd={handleEmoticonSheetTransitionEnd}
             >
-              {hasMountedEmoticonPanel && (
+              {!!hasMountedEmoticonPanel && (
                 <div
                   className={cn(
                     "pointer-events-auto flex h-(--emoticon-sheet-height) shrink-0 flex-col rounded-t-xl border-t border-hairline bg-canvas will-change-transform",
@@ -2697,7 +2697,7 @@ export function ChatRoom({
         onAddEvent={onAddEvent}
         onSelect={(files) => void stageMedia(files)}
       />
-      {editing.cropping && (
+      {!!editing.cropping && (
         // WARN: Keyed by draft — `MediaEditor` mints its source object URL once per mount, so editing a second photo must be a second mount.
         <MediaEditor
           key={editing.cropping.id}
@@ -2706,8 +2706,8 @@ export function ChatRoom({
           onDone={promotion.applyCrop}
         />
       )}
-      {editing.trimming && renderTrimmer(editing.trimming)}
-      {mediaTrack.viewer && (
+      {!!editing.trimming && renderTrimmer(editing.trimming)}
+      {!!mediaTrack.viewer && (
         <MediaViewer
           cells={mediaTrack.viewer.cells}
           initialIndex={mediaTrack.viewer.index}
@@ -5221,13 +5221,18 @@ function toSystemUnreadReaderCount(
     .length;
 }
 
+type ListHeaderProps = {
+  className?: string;
+  isLoadingOlder: boolean;
+};
+
 // WARN: Constant height in both states — a header that grows when the fetch starts shifts the very scroll position § 8.3. exists to hold still.
 // WARN: A constant `h-10`, matching `LIST_HEADER_HEIGHT`. The skeleton comes and goes inside it rather than sizing it, so a page landing never moves the rows below it.
-function ListHeader({ isLoadingOlder }: { isLoadingOlder: boolean }) {
+function ListHeader({ className, isLoadingOlder }: ListHeaderProps) {
   return (
-    <div className="flex h-10 items-center justify-center">
+    <div className={cn("flex h-10 items-center justify-center", className)}>
       {/* INFO: DESIGN.md § 7.8. A spinner and not a skeleton: a skeleton stands in for the shape of what is coming, and nothing here is message-shaped. It also outlasts its fetch — the page is held until the scroller settles (REQUIREMENTS.md § 8.3.) — and § 7.8. is explicit that a skeleton left pulsing reads as a hung screen. */}
-      {isLoadingOlder && <LoaderCircle className="size-4 animate-spin text-meta-soft" />}
+      {!!isLoadingOlder && <LoaderCircle className="size-4 animate-spin text-meta-soft" />}
     </div>
   );
 }
@@ -5274,7 +5279,7 @@ function ListFooter({
       >
         {/* INFO: Anchored to the bottom, so it holds one position on screen while the slot opens under it rather than travelling with the clip. */}
         {/* WARN: REQUIREMENTS.md § 8.12. It fades in *after* the slot has finished opening, and the delay is what makes the reveal readable. The strip clips, so a row drawn during the growth is a horizontal cut travelling down through the avatar and the bubble — held at zero for those 200ms the reader sees the conversation pushed up by an empty gap, and the row appears in a slot that is already its own size. */}
-        {typist && (
+        {!!typist && (
           <TypingIndicator
             className="absolute inset-x-0 bottom-0 animate-in delay-200 duration-150 fill-mode-both fade-in"
             typist={typist}
@@ -5282,7 +5287,7 @@ function ListFooter({
         )}
       </div>
       {/* INFO: Not a fixed-reveal slot like the one above — an AI answer's height changes on every streamed delta, so it is simply mounted in flow, the way an ordinary message row is (§ 6.5.'s bubbles carry no arrival transition of their own either). */}
-      {primaryGeneration && (
+      {!!primaryGeneration && (
         <div ref={aiRowRef}>
           <AiAnswerRow
             entry={primaryGeneration[1]}
@@ -5376,7 +5381,7 @@ function AiAnswerRow({
           )}
           onClick={replyTo ? toBubbleTapHandler(onOpenReply) : undefined}
         >
-          {replyTo && (
+          {!!replyTo && (
             // INFO: DESIGN.md § 6.10. The divider is the bubble's, exactly as it is in `MessageRow` and in the landed `AssistantMessageRow`.
             <ReplyQuote
               className="mb-2xs border-b border-quote-divider pb-2xs"

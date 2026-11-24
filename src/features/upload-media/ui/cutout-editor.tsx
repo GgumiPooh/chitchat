@@ -115,7 +115,7 @@ export function CutoutEditor({
           </div>
         </div>
         <div className="relative flex min-h-0 flex-1 items-center justify-center p-md">
-          {shown.previewUrl && (
+          {!!shown.previewUrl && (
             <img
               className="max-h-full max-w-full object-contain"
               style={shown === cutout ? CHECKER_STYLE : undefined}
@@ -124,7 +124,7 @@ export function CutoutEditor({
             />
           )}
         </div>
-        {isWorking && <ProgressBar progress={progress} />}
+        {!!isWorking && <ProgressBar progress={progress} />}
       </div>
     </ShellOverlay>
   );

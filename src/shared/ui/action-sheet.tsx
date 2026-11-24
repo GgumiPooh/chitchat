@@ -314,7 +314,7 @@ export function ActionSheet({
             onClick={() => handleSelect(item)}
           >
             <span className="inline-flex items-center gap-xs">
-              {item.Icon && (
+              {!!item.Icon && (
                 <item.Icon className="pointer-events-none size-4.5 shrink-0" strokeWidth={1.75} />
               )}
               {item.label}
@@ -364,7 +364,7 @@ export function ActionSheet({
           // WARN: Suppress dismiss on focus outside so activeElement blur / focus transfers during keyboard slide-down do not dismiss the menu.
           onFocusOutside={(event) => event.preventDefault()}
         >
-          {shownReactionSlot && <div className="w-full shrink-0">{shownReactionSlot}</div>}
+          {!!shownReactionSlot && <div className="w-full shrink-0">{shownReactionSlot}</div>}
           <div className="w-full rounded-2xl border border-hairline bg-canvas p-2xs shadow-floating">
             {rows}
           </div>
@@ -388,7 +388,7 @@ export function ActionSheet({
         onClose={onClose}
         onCloseAutoFocus={handleCloseAutoFocus}
       >
-        {shownReactionSlot && <div className="mb-2">{shownReactionSlot}</div>}
+        {!!shownReactionSlot && <div className="mb-2">{shownReactionSlot}</div>}
         {rows}
       </DialogShell>
     );
@@ -402,7 +402,7 @@ export function ActionSheet({
       onClose={onClose}
       onCloseAutoFocus={handleCloseAutoFocus}
     >
-      {shownReactionSlot && <div className="mb-2">{shownReactionSlot}</div>}
+      {!!shownReactionSlot && <div className="mb-2">{shownReactionSlot}</div>}
       {rows}
     </BottomSheet>
   );

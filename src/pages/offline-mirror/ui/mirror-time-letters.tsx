@@ -83,7 +83,7 @@ export function MirrorTimeLetters({ className, onBack }: MirrorTimeLettersProps)
                           (letter.content ? letter.content.slice(0, 30) : "비밀 편지")}
                       </h3>
 
-                      {letter.content && (
+                      {!!letter.content && (
                         <p className="line-clamp-2 text-body-sm leading-relaxed text-meta">
                           {letter.content}
                         </p>

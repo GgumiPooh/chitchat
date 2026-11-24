@@ -235,7 +235,7 @@ function CalendarSettingsView({
       />
 
       <div className="flex flex-col pt-(--app-header-inset) pb-lg">
-        {errorMessage && !isErrorDismissed && (
+        {!!errorMessage && !isErrorDismissed && (
           <div className="px-md pt-md">
             <div
               className="flex items-center justify-between gap-sm rounded-lg border border-hairline-soft bg-surface-soft p-md text-body-sm text-semantic-error"

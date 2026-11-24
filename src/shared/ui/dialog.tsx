@@ -64,7 +64,7 @@ export function DialogContent({
         {...props}
       >
         {children}
-        {showCloseButton && (
+        {!!showCloseButton && (
           <DialogPrimitive.Close
             className="absolute top-md right-md inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-meta transition-colors outline-none hover:bg-surface-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-primary active:bg-surface-strong"
             aria-label="닫기"

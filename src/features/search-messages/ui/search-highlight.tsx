@@ -19,8 +19,8 @@ export type SearchHighlightProps = {
 export function SearchHighlight({ className, markClassName, text, query }: SearchHighlightProps) {
   return (
     <span className={className}>
-      {splitTextByQuery(text, query).map((segment, index) => (
-        <Fragment key={index}>
+      {toKeyedSegments(text, query).map(({ key, segment }) => (
+        <Fragment key={key}>
           {segment.isMatch ? (
             <mark className={cn("rounded-xs bg-search-hit text-ink", markClassName)}>
               {segment.value}
@@ -32,4 +32,15 @@ export function SearchHighlight({ className, markClassName, text, query }: Searc
       ))}
     </span>
   );
+}
+
+function toKeyedSegments(text: string, query: string) {
+  let offset = 0;
+
+  return splitTextByQuery(text, query).map((segment) => {
+    const key = `${offset}-${segment.isMatch ? "m" : "t"}`;
+    offset += segment.value.length;
+
+    return { key, segment };
+  });
 }

@@ -19,7 +19,7 @@ export function Link({ className, haptic = false, children, ...props }: LinkProp
       {...props}
     >
       {children}
-      {haptic && <HapticTap />}
+      {!!haptic && <HapticTap />}
     </NextLink>
   );
 }

@@ -114,7 +114,7 @@ export function ApplyPhotoSheet({ className, source, onClose }: ApplyPhotoSheetP
         }}
         onClose={onClose}
       />
-      {photo.cropping && !isVideoCrop && (
+      {!!photo.cropping && !isVideoCrop && (
         // WARN: Keyed by the draft — `MediaEditor` mints its source object URL once per mount, so re-cropping a second photo has to be a second mount.
         <MediaEditor
           key={photo.cropping.id}
@@ -129,7 +129,7 @@ export function ApplyPhotoSheet({ className, source, onClose }: ApplyPhotoSheetP
           onCancel={cancel}
         />
       )}
-      {photo.cropping && isVideoCrop && (
+      {!!photo.cropping && !!isVideoCrop && (
         <VideoCropper
           key={photo.cropping.id}
           draft={photo.cropping}
@@ -137,7 +137,7 @@ export function ApplyPhotoSheet({ className, source, onClose }: ApplyPhotoSheetP
           onCancel={cancel}
         />
       )}
-      {emoticonPickerType && (
+      {!!emoticonPickerType && (
         <EmoticonPackPickerSheet
           type={emoticonPickerType}
           isOpen={isEmoticonPickerOpen}
@@ -145,7 +145,7 @@ export function ApplyPhotoSheet({ className, source, onClose }: ApplyPhotoSheetP
           onPick={(pack) => void handlePackPicked(pack)}
         />
       )}
-      {emoticonDraft && (
+      {!!emoticonDraft && (
         <EmoticonFormSheet
           key={emoticonDraftKey}
           packId={emoticonDraft.pack.id}

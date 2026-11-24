@@ -22,11 +22,11 @@ export type UseEmoticonMenuCollapseOptions = {
 };
 
 export type EmoticonMenuCollapse = {
-  collapse: () => void;
   collapseOffset: number;
-  expand: () => void;
   isCollapsed: boolean;
   isSettling: boolean;
+  collapse: () => void;
+  expand: () => void;
 };
 
 /**

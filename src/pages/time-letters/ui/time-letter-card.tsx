@@ -115,11 +115,11 @@ export function TimeLetterCard({
         {titleText}
       </h3>
 
-      {previewText && (
+      {!!previewText && (
         <p className="line-clamp-2 text-body-sm leading-relaxed text-meta">{previewText}</p>
       )}
 
-      {letter.media && letter.media.length > 0 && !isTeaser && (
+      {!!letter.media && letter.media.length > 0 && !isTeaser && (
         <div className="mt-1 flex items-center gap-1 text-caption text-meta">
           <ImageIcon className="size-3.5" />
           <span>사진 {letter.media.length}장</span>

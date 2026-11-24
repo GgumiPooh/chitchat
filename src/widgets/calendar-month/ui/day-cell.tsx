@@ -51,7 +51,7 @@ export function DayCell({ className, cell, isToday, isSelected, onSelect }: DayC
               scope={occurrence.event.scope}
             />
           ))}
-          {isOverflowing && (
+          {!!isOverflowing && (
             <span className="text-micro text-meta">+{cell.occurrences.length - dotCount}</span>
           )}
         </span>

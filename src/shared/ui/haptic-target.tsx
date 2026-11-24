@@ -53,7 +53,7 @@ export function HapticTarget({
   return (
     <span ref={ref} className={cn("group relative", className)} inert={inert}>
       {children}
-      {isTicking && (
+      {!!isTicking && (
         <HapticTap
           className={overlayClassName}
           forwardsTap

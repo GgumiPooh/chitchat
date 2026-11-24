@@ -113,7 +113,7 @@ export function NavRail({ className, hasEventToday = false, currentUserId }: Nav
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </Badge>
                   )}
-                  {route === CALENDAR_ROUTE && hasEventToday && (
+                  {route === CALENDAR_ROUTE && !!hasEventToday && (
                     <span className="absolute -top-0.5 -right-1 size-1.5 rounded-full bg-primary" />
                   )}
                 </span>

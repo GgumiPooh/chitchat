@@ -23,7 +23,7 @@ export function useEmoticonFavorites() {
 
   const favoriteIds = useMemo(() => new Set(favorites.map((item) => item.id)), [favorites]);
 
-  const addMutation = useMutation({
+  const { mutate: addFavorite } = useMutation({
     mutationFn: (emoticon: Emoticon) => addEmoticonFavoriteRequest(emoticon.id),
     onMutate: async (emoticon: Emoticon) => {
       await queryClient.cancelQueries({ queryKey: USER_EMOTICON_FAVORITES_QUERY_KEY });
@@ -45,7 +45,7 @@ export function useEmoticonFavorites() {
     },
   });
 
-  const removeMutation = useMutation({
+  const { mutate: removeFavorite } = useMutation({
     mutationFn: (itemId: EmoticonItemId) => removeEmoticonFavoriteRequest(itemId),
     onMutate: async (itemId: EmoticonItemId) => {
       await queryClient.cancelQueries({ queryKey: USER_EMOTICON_FAVORITES_QUERY_KEY });
@@ -75,12 +75,12 @@ export function useEmoticonFavorites() {
   const toggleFavorite = useCallback(
     (emoticon: Emoticon) => {
       if (favoriteIds.has(emoticon.id)) {
-        removeMutation.mutate(emoticon.id);
+        removeFavorite(emoticon.id);
       } else {
-        addMutation.mutate(emoticon);
+        addFavorite(emoticon);
       }
     },
-    [addMutation, favoriteIds, removeMutation],
+    [addFavorite, favoriteIds, removeFavorite],
   );
 
   return {

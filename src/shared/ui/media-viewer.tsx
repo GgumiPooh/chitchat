@@ -76,14 +76,6 @@ export type MediaViewerProps = {
   cells: MediaCell[];
   initialIndex: number;
   /**
-   * DESIGN.md § 4.7.3. Resolves the thumbnail the viewer should collapse back into —
-   * given the slide the reader ended on, which is rarely the one they opened.
-   *
-   * WARN: Answered by the surface behind the viewer, because only it knows how to find its own thumbnails: 보관함 by the grid's tile attribute, 채팅 by the bubble's cell. It returns nothing wherever there is no node — a windowed grid row scrolled far past, a bubble the § 8.1. track has swiped out of — and `endMediaMorph` drops an off-screen one as well, so a caller may answer optimistically.
-   * WARN: Left unset the viewer still fades, and that is the § 7.7. profile viewer's whole case: the avatar it opens from is one element that is always on screen, but the picture is a *cropped* cover rather than the same rectangle, so a morph would be a lie about which photo it is.
-   */
-  findMorphOrigin?: (mediaId: MediaId) => Nullable<HTMLElement>;
-  /**
    * The floor colour behind a slide `object-contain` leaves gaps around. Left unset
    * it is `bg-canvas`, matching the page the viewer opened over; `ChatRoom` passes
    * its wallpaper's own tint (`toChromeTint`) instead, the same colour the room
@@ -137,6 +129,14 @@ export type MediaViewerProps = {
     /** Commits every held page. Called from here alone, and on **every** settle rather than only the awaited ones — the caller is what knows whether anything is waiting. */
     onCommit: () => void;
   };
+  /**
+   * DESIGN.md § 4.7.3. Resolves the thumbnail the viewer should collapse back into —
+   * given the slide the reader ended on, which is rarely the one they opened.
+   *
+   * WARN: Answered by the surface behind the viewer, because only it knows how to find its own thumbnails: 보관함 by the grid's tile attribute, 채팅 by the bubble's cell. It returns nothing wherever there is no node — a windowed grid row scrolled far past, a bubble the § 8.1. track has swiped out of — and `endMediaMorph` drops an off-screen one as well, so a caller may answer optimistically.
+   * WARN: Left unset the viewer still fades, and that is the § 7.7. profile viewer's whole case: the avatar it opens from is one element that is always on screen, but the picture is a *cropped* cover rather than the same rectangle, so a morph would be a lie about which photo it is.
+   */
+  findMorphOrigin?: (mediaId: MediaId) => Nullable<HTMLElement>;
   /**
    * DESIGN.md § 4.7.3. The slide the reader has crossed to, so the surface underneath
    * can keep a landing for the closing morph within reach.
@@ -538,8 +538,8 @@ export function MediaViewer({
               />
             </div>
           )}
-          {jump &&
-            current &&
+          {!!jump &&
+            !!current &&
             // INFO: DESIGN.md § 7.10. The jump group, at the top right — 보관함's viewer travels to the message and to the composer, 채팅's to the library, so none offers a jump to the surface it is already on.
             // WARN: Rendered on every slide, including one with nowhere to go for an entry with no `isAvailable`. It answers with a toast instead of vanishing, which is what keeps the group's width out of the bar's own layout while the reader swipes past a library-only upload.
             jump.map((action) => {
@@ -654,11 +654,11 @@ export function MediaViewer({
           )}
         >
           {/* INFO: DESIGN.md § 7.10. The bubble the reader is inside, and where in it they are — withheld on a bubble of one, exactly as the count it carries always was. */}
-          {current && bubble.length > 1 && (
+          {!!current && bubble.length > 1 && (
             <SlideFilmstrip
               cells={bubble}
               activeId={current.id}
-              isReachable={isChromeVisible && !zoom.isZoomed}
+              isReachable={!!isChromeVisible && !zoom.isZoomed}
               onSelect={goToSlide}
             />
           )}
@@ -669,7 +669,7 @@ export function MediaViewer({
           >
             {/* WARN: REQUIREMENTS.md § 8.11. Withheld on iOS alone, where it lands in Files rather than the photo library the control beside it reaches — and where holding the slide is already the OS's own route to 사진에 저장. */}
             {!isIosDevice &&
-              current &&
+              !!current &&
               (onDownload ? (
                 // INFO: REQUIREMENTS.md § 8.1. A button, because the caller has the rest of the bubble to offer before anything is saved — the anchor below cannot ask a question first.
                 <IconButton
@@ -711,10 +711,10 @@ export function MediaViewer({
                   {!saveGate.isBlocked && <HapticTap />}
                 </a>
               ))}
-            {(canDeleteCurrent || canApplyPhoto) && current && (
+            {!!(canDeleteCurrent || canApplyPhoto) && !!current && (
               // WARN: No inner padding. Each control is a 44 circle in a 44-tall pill, so with the ends flush the hover disc *is* the pill's end cap — padded by `2xs` it stopped 4px short and left a sliver of pill outside a round highlight, which reads as the control being off-centre in its own group.
               <div className="pointer-events-auto flex touch-none items-center overflow-hidden rounded-full bg-scrim/70 shadow-floating ring-1 ring-on-scrim/20 backdrop-blur-sm">
-                {deletion && canDeleteCurrent && (
+                {!!deletion && !!canDeleteCurrent && (
                   // INFO: DESIGN.md § 7.10. Confirmed wherever it renders, since a control beside a per-slide save does not say its own reach — in 채팅 it is the same delete the § 8.11. action sheet reaches.
                   // INFO: REQUIREMENTS.md § 8.1. Unmounted rather than hidden, now that it sits in a group of its own — the pill simply narrows, where the old row left a 44px hole between two live controls on every slide the other participant sent.
                   <IconButton
@@ -727,7 +727,7 @@ export function MediaViewer({
                     onClick={deleteGate.guard(() => deletion.onSelect(current.id))}
                   />
                 )}
-                {onApplyPhoto && canApplyPhoto && (
+                {!!onApplyPhoto && !!canApplyPhoto && (
                   // INFO: REQUIREMENTS.md § 12.1. A video is offered too — a profile cover may be one. Absent on a draft, which has no stored object to crop, and on a video past § 12.1.'s caps: that clip fits no slot and the sheet would open on nothing.
                   <IconButton
                     buttonClassName="text-on-scrim hover:bg-on-scrim/15 hover:text-on-scrim"
@@ -741,7 +741,7 @@ export function MediaViewer({
                 )}
               </div>
             )}
-            {handleSheet && current && (
+            {!!handleSheet && !!current && (
               <IconButton
                 className={cn(
                   "pointer-events-auto shrink-0 touch-none",
@@ -974,15 +974,15 @@ function SlideIdentity({
 }: SlideIdentityProps) {
   return (
     <div className={className}>
-      {senderName && <p className="truncate text-button-sm text-on-scrim">{senderName}</p>}
-      {caption && (
+      {!!senderName && <p className="truncate text-button-sm text-on-scrim">{senderName}</p>}
+      {!!caption && (
         <p className="flex items-center gap-2xs text-caption text-on-scrim/75">
           <span className="truncate">{caption}</span>
           {/* INFO: The only thing saying the block travels, so it rides with the caption rather than sitting at the row's edge where it would read as a control of its own. */}
-          {hasChevron && <ChevronRight className="size-3 shrink-0" strokeWidth={2} />}
+          {!!hasChevron && <ChevronRight className="size-3 shrink-0" strokeWidth={2} />}
         </p>
       )}
-      {privacyLabel && <p className="truncate text-caption text-on-scrim/75">{privacyLabel}</p>}
+      {!!privacyLabel && <p className="truncate text-caption text-on-scrim/75">{privacyLabel}</p>}
     </div>
   );
 }
@@ -1132,7 +1132,7 @@ function SlideFilmstrip({
                   // INFO: Not live: a tap names its destination outright, so the track eases there as it does for the step controls.
                   onClick={() => onSelect(cell, false)}
                 >
-                  {cell.previewUrl && (
+                  {!!cell.previewUrl && (
                     <PreloadImage
                       className="size-full"
                       imgClassName="size-full object-cover"
@@ -1145,11 +1145,11 @@ function SlideFilmstrip({
                   )}
                   {/* INFO: DESIGN.md § 7.10. The 2px `primary` mark on the slide being read, inset for the reason § 13.8.'s results row records — an outward ring on the first or last thumbnail is clipped away by the row's own viewport. */}
                   {/* WARN: An element over the picture, never `ring-inset` on the button. An inset ring is a box-shadow, which paints under the element's own content — and the thumbnail fills the box exactly, so it covered the mark completely. */}
-                  {isActive && (
+                  {!!isActive && (
                     <span className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-primary ring-inset" />
                   )}
                   {/* INFO: DESIGN.md § 6.5. The video tile's own glyph, at the size this box has for one — a strip of squares says nothing else about which of them plays. */}
-                  {cell.isVideo && (
+                  {!!cell.isVideo && (
                     <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
                       <Play className="size-4 fill-on-scrim text-on-scrim drop-shadow" />
                     </span>
@@ -1255,17 +1255,34 @@ function toSlideTimestamp(sentAt: string): string {
   });
 }
 
+type SlidePlaceholderProps = {
+  className?: string;
+  cell: MediaCell;
+};
+
 /**
  * INFO: The box a slide occupies before it is close enough to load, at the stored
  * ratio — so scroll snapping resolves against the same geometry the real asset
  * will take and the track does not resize as slides come and go.
  */
-function SlidePlaceholder({ cell }: { cell: MediaCell }) {
+function SlidePlaceholder({ className, cell }: SlidePlaceholderProps) {
   return (
     // WARN: Square corners, matching the asset. A photo is never rounded here, so a rounded stand-in changes shape the instant it is replaced.
-    <div className="max-h-full w-full bg-on-scrim/10" style={{ aspectRatio: toCellRatio(cell) }} />
+    <div
+      className={cn("max-h-full w-full bg-on-scrim/10", className)}
+      style={{ aspectRatio: toCellRatio(cell) }}
+    />
   );
 }
+
+type ImageSlideProps = {
+  className?: string;
+  cell: MediaCell;
+  zoom?: ReturnType<typeof usePinchZoom>;
+  isCurrent: boolean;
+  isMorphTarget: boolean;
+  hasMorphSettled: boolean;
+};
 
 /**
  * DESIGN.md § 4.7.3. `isMorphTarget` marks the slide the reader is on as the half of
@@ -1274,18 +1291,13 @@ function SlidePlaceholder({ cell }: { cell: MediaCell }) {
  * WARN: The slide on screen and no other, because `MEDIA_MORPH_NAME` is one name for the whole app — a neighbour is mounted half a swipe away, and two elements holding the name at once abort the transition rather than degrade it.
  */
 function ImageSlide({
+  className,
   cell,
   zoom,
   isCurrent,
   isMorphTarget,
   hasMorphSettled,
-}: {
-  cell: MediaCell;
-  zoom?: ReturnType<typeof usePinchZoom>;
-  isCurrent: boolean;
-  isMorphTarget: boolean;
-  hasMorphSettled: boolean;
-}) {
+}: ImageSlideProps) {
   // INFO: DESIGN.md § 7.10. The slide the viewer opened on is already where the reader meant to be, so it waits for nothing but the morph — every other one is arrived at, and may be arrived at on the way past.
   const [isOpeningSlide] = useState(isCurrent);
   // WARN: REQUIREMENTS.md § 10. The slide on screen and no other reaches for its original — a neighbour stays on the thumbnail it is already drawn from.
@@ -1298,7 +1310,10 @@ function ImageSlide({
   return (
     // WARN: REQUIREMENTS.md § 18. #6. The gesture surface, and it never scales — the hook measures its box for the pan bounds, so the transform belongs to the element inside it.
     // WARN: `h-full` on both wrappers, never `max-h-full`. A percentage `max-height` resolves to `none` against a content-derived parent, so a chain of them is dead from the second link down and the image's own clamp did nothing — a portrait photo took its stored ratio's height and overflowed the screen.
-    <div className="flex h-full w-full items-center justify-center" {...zoom?.surfaceProps}>
+    <div
+      className={cn("flex h-full w-full items-center justify-center", className)}
+      {...zoom?.surfaceProps}
+    >
       <div className="flex h-full w-full items-center justify-center" style={zoom?.contentStyle}>
         {/* INFO: The stored ratio gives the placeholder a box to fill while the original downloads — the grid tile the user tapped came from a thumbnail, so this request starts cold. */}
         {/* INFO: The hash describes that same thumbnail, which is what makes it a stand-in for a full-size object it was never encoded from. */}

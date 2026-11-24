@@ -68,7 +68,7 @@ export function ArchiveFileList({
         </section>
       ))}
       <div ref={sentinelRef} aria-hidden>
-        {isLoadingMore && (
+        {!!isLoadingMore && (
           <div className="flex flex-col gap-2xs">
             {SKELETON_KEYS.map((key) => (
               <Skeleton key={key} className="h-14 rounded-md" />
@@ -122,7 +122,7 @@ export function ArchiveFileList({
           isSelected ? "border-primary bg-primary" : "border-hairline-strong bg-canvas",
         )}
       >
-        {isSelected && <Check className="size-3.5 text-on-primary" strokeWidth={3} />}
+        {!!isSelected && <Check className="size-3.5 text-on-primary" strokeWidth={3} />}
       </span>
     );
   }

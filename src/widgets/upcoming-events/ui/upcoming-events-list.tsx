@@ -157,14 +157,14 @@ export function UpcomingEventsList({
               </li>
             );
           })}
-          {loadsOnScroll && hasMore && (
+          {!!loadsOnScroll && !!hasMore && (
             <li ref={sentinelRef} className="py-sm text-center text-caption text-meta" aria-hidden>
               불러오는 중
             </li>
           )}
         </ul>
       )}
-      {!loadsOnScroll && hasMore && (
+      {!loadsOnScroll && !!hasMore && (
         // WARN: DESIGN.md § 7.15.1. `keepsScroll` — the panel's column scrolls under a finger and this row runs its full width, so a bare switch overlay would claim the drag before the scroller saw it.
         <HapticTarget
           className="flex w-full shrink-0"

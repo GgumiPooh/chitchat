@@ -176,7 +176,7 @@ export function VocaReviewPage({
       </main>
 
       {/* INFO: 하단 탭바가 숨겨지므로 바닥 안전 여백(--bar-lift) 위에 바로 배치한다. */}
-      {!isCompleted && currentCard && (
+      {!isCompleted && !!currentCard && (
         <div className="pointer-events-none fixed right-0 bottom-[calc(var(--bar-lift)+12px)] left-(--rail-width) z-20 animate-in duration-200 fade-in slide-in-from-bottom-2">
           <Container className="pointer-events-auto px-4" size="md">
             <div className="flex flex-col gap-2 rounded-2xl border border-hairline bg-canvas/95 p-2.5 shadow-floating backdrop-blur-md">

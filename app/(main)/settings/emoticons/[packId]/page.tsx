@@ -5,11 +5,11 @@ import { snowflakeSchema } from "@/shared/config";
 import type { EmoticonPackId } from "@/shared/lib";
 import { notFound } from "next/navigation";
 
-export default async function EmoticonPackRoute({
-  params,
-}: {
+type EmoticonPackRouteProps = {
   params: Promise<{ packId: string }>;
-}) {
+};
+
+export default async function EmoticonPackRoute({ params }: EmoticonPackRouteProps) {
   const user = await requireUserOrRedirect();
   const packId = snowflakeSchema<EmoticonPackId>().safeParse((await params).packId);
 

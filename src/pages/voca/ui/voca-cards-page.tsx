@@ -245,8 +245,8 @@ export function VocaCardsPage({
                 onSelectCard={handleSelectDesktopCard}
                 onToggleSelect={handleToggleSelectId}
               />
-              {hasMore && <LoadMoreSentinel rootRef={desktopScrollerRef} onVisible={loadMore} />}
-              {isLoading && (
+              {!!hasMore && <LoadMoreSentinel rootRef={desktopScrollerRef} onVisible={loadMore} />}
+              {!!isLoading && (
                 <div className="flex justify-center p-4">
                   <RotateCw className="h-4 w-4 animate-spin text-meta" />
                 </div>
@@ -333,8 +333,8 @@ export function VocaCardsPage({
               onToggleSelect={handleToggleSelectId}
             />
           </div>
-          {hasMore && <LoadMoreSentinel onVisible={loadMore} />}
-          {isLoading && (
+          {!!hasMore && <LoadMoreSentinel onVisible={loadMore} />}
+          {!!isLoading && (
             <div className="flex justify-center p-4">
               <RotateCw className="h-4 w-4 animate-spin text-meta" />
             </div>
@@ -344,14 +344,14 @@ export function VocaCardsPage({
 
       {/* Mobile BottomSheet for card editing */}
       <BottomSheet
-        isOpen={isMobileSheetOpen && selectedCard !== null}
+        isOpen={!!isMobileSheetOpen && selectedCard !== null}
         header={{
           title: selectedCard?.targetWord ?? "단어 카드 편집",
           description: selectedCard?.koreanMeaning,
         }}
         onClose={() => setIsMobileSheetOpen(false)}
       >
-        {selectedCard && (
+        {!!selectedCard && (
           <VocaInlineEditor
             card={selectedCard}
             onSave={handleSaveCard}

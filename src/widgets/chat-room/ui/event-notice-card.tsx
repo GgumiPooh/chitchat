@@ -261,7 +261,7 @@ export function EventNoticeCard({
               <h4 className="line-clamp-2 text-body-md leading-snug font-bold tracking-tight text-ink">
                 {message.eventTitle ? `“${message.eventTitle}”` : "일정"}
               </h4>
-              {dateLabel && (
+              {!!dateLabel && (
                 <div className="mt-1 flex items-center gap-1.5 text-caption text-meta">
                   <Calendar className="size-3.5 shrink-0 text-meta" />
                   <span className="truncate">{dateLabel}</span>
@@ -291,7 +291,7 @@ export function EventNoticeCard({
                 onReply && "group-focus-within/row:opacity-0 group-hover/row:opacity-0",
               )}
             >
-              {(unreadCount > 0 || isBookmarked) && (
+              {!!(unreadCount > 0 || isBookmarked) && (
                 <span className="flex h-[1lh] items-center gap-1">
                   {unreadCount > 0 &&
                     (readerTotal === 1 ? (
@@ -310,7 +310,7 @@ export function EventNoticeCard({
                         {unreadCount}
                       </span>
                     ))}
-                  {isBookmarked && (
+                  {!!isBookmarked && (
                     <span className="flex items-center" role="img" aria-label="책갈피">
                       <Bookmark className="size-3 fill-current" />
                     </span>
@@ -323,7 +323,7 @@ export function EventNoticeCard({
           </div>
         </div>
 
-        {reactions.length > 0 && currentUserId && onToggleReaction && (
+        {reactions.length > 0 && !!currentUserId && !!onToggleReaction && (
           <ReactionBadges
             className="justify-start"
             reactions={reactions}

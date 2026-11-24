@@ -381,7 +381,7 @@ export function ArchiveGrid({
           </div>
           {/* WARN: Inside this branch, never above it — mounted alongside the empty skeleton, the sentinel would be in view on every open and spend a page request before the first row draws. */}
           <div ref={sentinelRef} aria-hidden>
-            {isLoadingMore && (
+            {!!isLoadingMore && (
               <div
                 className="square-grid"
                 style={{

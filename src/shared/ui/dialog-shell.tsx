@@ -68,7 +68,7 @@ export function DialogShell({
         onOpenAutoFocus={onOpenAutoFocus}
       >
         {/* WARN: `pr-11` reserves the close button's own 44px box, so the action lands left of it rather than under it — and it is dropped with the button, or the corner grows a hole where nothing is drawn. */}
-        {header.action && (
+        {!!header.action && (
           <div
             className={cn(
               "absolute top-md right-md flex items-center",
@@ -87,10 +87,10 @@ export function DialogShell({
         ) : (
           <DialogHeader className={cn(!hideCloseButton && "pr-11", header.className)}>
             <DialogTitle>{header.title}</DialogTitle>
-            {header.description && <DialogDescription>{header.description}</DialogDescription>}
+            {!!header.description && <DialogDescription>{header.description}</DialogDescription>}
           </DialogHeader>
         )}
-        {toolbar && <div className="shrink-0">{toolbar}</div>}
+        {!!toolbar && <div className="shrink-0">{toolbar}</div>}
         {/* WARN: `min-h-0` clears the flex item's content-based floor, or this never shrinks below `children`'s own height for `max-h` on `DialogContent` to cut into — the box would just grow past it instead of scrolling. */}
         <div
           ref={scrollRef}

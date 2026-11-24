@@ -56,7 +56,7 @@ export function SettingsPage({ className, user, isProfileBackgroundVideo }: Sett
         <ThemeSettingsRow />
 
         {/* INFO: REQUIREMENTS.md § 15.1. Dev only — production refreshes off the stream's `build` event. */}
-        {IS_DEV && <DevRefreshRow />}
+        {!!IS_DEV && <DevRefreshRow />}
         <div className="flex justify-center p-md">
           <LogoutButton className="w-auto" />
         </div>

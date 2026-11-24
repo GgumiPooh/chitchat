@@ -3,9 +3,9 @@ import { shiftDayKey, toDayKey, toInstant } from "@/shared/lib";
 
 export type DatePreset = {
   label: string;
-  getDayKey: (todayKey: string) => string;
   time: string;
   id: "tomorrow" | "days100" | "year1";
+  getDayKey: (todayKey: string) => string;
 };
 
 export const DATE_PRESETS: readonly DatePreset[] = [

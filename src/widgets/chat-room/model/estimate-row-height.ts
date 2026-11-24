@@ -147,6 +147,8 @@ export type RowEstimateContext = {
   readInlineEmoticon: InlineEmoticonReader;
   /** REQUIREMENTS.md § 11.5. The notice a system row renders, which is composed from the live nickname and so cannot be derived from the message alone. */
   readNotice: NoticeReader;
+  /** When true in Office Mode, hidden emoticons render as 2-line text bubbles rather than full images. */
+  isOfficeMode?: boolean;
   /**
    * REQUIREMENTS.md § 8.8. How many participants have yet to read this message, which
    * is resolved against their cursors rather than stored on the row.
@@ -159,8 +161,6 @@ export type RowEstimateContext = {
   countUnreadReaders: (message: ChatMessage) => number;
   /** REQUIREMENTS.md § 8.19. The same test `renderRow` uses to pass `MessageRow`/`AssistantMessageRow` their own `isBookmarked` — a bookmarked row's marker line is priced exactly as the unread count's is. */
   isBookmarked: (id: MessageId) => boolean;
-  /** When true in Office Mode, hidden emoticons render as 2-line text bubbles rather than full images. */
-  isOfficeMode?: boolean;
   /** Whether a pack is hidden in Office Mode. */
   isPackHidden?: (packId: EmoticonPackId) => boolean;
 };

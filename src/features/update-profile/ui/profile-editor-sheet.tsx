@@ -103,7 +103,7 @@ export function ProfileEditorSheet({
       {/* WARN: Closed while the editor is up, for § 13.4.'s reason — `MediaEditor` portals into the app shell and this drawer portals into `body`, so no z-index inside the shell can lift it over this. */}
       <BottomSheet
         className={className}
-        isOpen={isOpen && cropping === null && trimming === null}
+        isOpen={!!isOpen && cropping === null && trimming === null}
         header={{ title: "프로필 편집" }}
         onClose={handleClose}
       >
@@ -129,7 +129,7 @@ export function ProfileEditorSheet({
                 )}
               </button>
             </HapticTarget>
-            {backgroundUrl && (
+            {!!backgroundUrl && (
               <div className="flex justify-end">
                 <Button
                   className="w-auto"
@@ -164,7 +164,7 @@ export function ProfileEditorSheet({
               >
                 {isReading ? "읽는 중이에요" : "사진 바꾸기"}
               </Button>
-              {avatarUrl && (
+              {!!avatarUrl && (
                 <Button
                   className="w-auto"
                   buttonClassName="h-9 min-h-9 w-auto px-sm"
@@ -190,7 +190,7 @@ export function ProfileEditorSheet({
             />
           </div>
           {/* INFO: The pickers and the crop above stay live — every one of them is local until this button, so a draft can be built offline and committed when the connection is back. */}
-          {isBlocked && (
+          {!!isBlocked && (
             <p className="text-body-sm text-meta" role="status">
               {OFFLINE_MESSAGES.save}
             </p>
@@ -203,7 +203,7 @@ export function ProfileEditorSheet({
       </BottomSheet>
       {avatarPicker.input}
       {backgroundPicker.input}
-      {trimming && (
+      {!!trimming && (
         // INFO: REQUIREMENTS.md § 12.1. The cap is only handed over when the clip actually exceeds it. Inside the window there is nothing to enforce, so both handles move and the trimmer is an ordinary edit — a clip that needs no cut is finished by tapping 완료.
         // WARN: A container with no readable duration is capped. A missing duration is exactly the case that would otherwise walk past the ceiling that makes a background video affordable at all.
         <VideoTrimmer
@@ -219,7 +219,7 @@ export function ProfileEditorSheet({
           onDone={(file) => void stageTrimmed(file)}
         />
       )}
-      {cropping && (
+      {!!cropping && (
         // WARN: Keyed by the draft — `MediaEditor` mints its source object URL once per mount, so re-cropping a replaced photo has to be a second mount.
         <MediaEditor
           key={cropping.id}

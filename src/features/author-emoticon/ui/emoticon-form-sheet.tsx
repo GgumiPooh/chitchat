@@ -332,7 +332,7 @@ export function EmoticonFormSheet({
       {audioPicker.input}
       {video.overlay}
       {animation.overlay}
-      {step === "cutout" && draft.image && (
+      {step === "cutout" && !!draft.image && (
         // WARN: Keyed by draft for `MediaEditor`'s reason — the matte is started on mount, so a replaced image must be a second one.
         <CutoutEditor
           key={draft.image.still.id}
@@ -347,7 +347,7 @@ export function EmoticonFormSheet({
           onCancel={cancelFlow}
         />
       )}
-      {step === "crop" && draft.image && (
+      {step === "crop" && !!draft.image && (
         // WARN: Keyed by draft — `MediaEditor` mints its source object URL once per mount, so editing a replaced image must be a second mount.
         <MediaEditor
           key={draft.image.still.id}
@@ -747,7 +747,7 @@ function ImageRow({
             <Film className="size-4" strokeWidth={1.75} />
             영상에서 추출
           </Button>
-          {onDownload && (
+          {!!onDownload && (
             <Button
               className="w-auto"
               buttonClassName="h-9 min-h-9 w-auto px-sm"
@@ -806,7 +806,7 @@ function AudioRow({
         {fileName ? (
           <>
             <IconButton Icon={Play} haptic aria-label="소리 듣기" onClick={onPlay} />
-            {onDownload && (
+            {!!onDownload && (
               <IconButton Icon={Download} haptic aria-label="소리 다운로드" onClick={onDownload} />
             )}
             <IconButton Icon={X} haptic aria-label="소리 제거" onClick={onClear} />
@@ -837,7 +837,7 @@ function AudioRow({
           </div>
         )}
       </div>
-      {isRecording && <VoiceRecorderBar onDone={onRecordingDone} onClose={onRecordingClose} />}
+      {!!isRecording && <VoiceRecorderBar onDone={onRecordingDone} onClose={onRecordingClose} />}
     </div>
   );
 }

@@ -64,7 +64,7 @@ export function MediaPickerSheet({
         onClose={onClose}
       />
       {album.input}
-      {hasFileRow && file.input}
+      {!!hasFileRow && file.input}
     </>
   );
 

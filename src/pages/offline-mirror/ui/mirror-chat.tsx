@@ -224,7 +224,7 @@ export function MirrorChat({ className, shell }: MirrorChatProps) {
             )}
           </Container>
           {/* INFO: AGENTS.md § 4.4. `ShellOverlay` rather than a sixth `fixed` box — the mirror has no composer to hold `ChatRoom`'s `bottomBar`, so the nav sits above the tab bar on the layer the pill already rides. */}
-          {search.isOpen && (
+          {!!search.isOpen && (
             <ShellOverlay>
               <div className="absolute inset-x-0 bottom-(--bottom-inset) px-md lg:hidden">
                 <MessageSearchNav
@@ -241,7 +241,7 @@ export function MirrorChat({ className, shell }: MirrorChatProps) {
               </div>
             </ShellOverlay>
           )}
-          {search.isOpen && (
+          {!!search.isOpen && (
             <MessageSearchResults
               isOpen={search.isListOpen}
               query={search.submitted}
@@ -283,7 +283,7 @@ export function MirrorChat({ className, shell }: MirrorChatProps) {
             <SilentSendButton />
             <div className="flex items-center gap-2xs lg:hidden">
               <span className="relative flex">
-                {isSoon && (
+                {!!isSoon && (
                   <span
                     className="pointer-events-none absolute -inset-2xs event-bloom rounded-full bg-primary blur-md"
                     aria-hidden
@@ -297,7 +297,7 @@ export function MirrorChat({ className, shell }: MirrorChatProps) {
                   icon={
                     <span className="pointer-events-none relative">
                       <CalendarClock className="size-5" strokeWidth={1.75} />
-                      {isSoon && (
+                      {!!isSoon && (
                         <span className="absolute -top-0.5 -right-1 size-1.5 rounded-full bg-primary" />
                       )}
                     </span>

@@ -43,7 +43,7 @@ export function MirrorChatSidePanel({
 
   return (
     <div className={cn("flex h-full flex-col gap-md p-md", className)}>
-      {partner && (
+      {!!partner && (
         <button
           className="flex cursor-pointer items-center gap-xs rounded-md p-xs text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
           type="button"
@@ -75,7 +75,7 @@ export function MirrorChatSidePanel({
           hasSearchResults ? "mb-xs max-h-[45%] overflow-y-auto" : "max-h-0 overflow-hidden",
         )}
       >
-        {hasSearchResults && (
+        {!!hasSearchResults && (
           <MessageSearchResultList
             query={search.submitted}
             results={search.results}

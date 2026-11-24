@@ -26,6 +26,7 @@ import { CELL_KEYBOARD_RING } from "./emoticon-cell";
 import { DOUBLE_TAP_WINDOW } from "./emoticon-picker";
 
 const SKELETON_COUNT = 3;
+const SKELETON_SLOTS = Array.from({ length: SKELETON_COUNT }, (_, slot) => slot);
 const CLOSE_BUTTON_INDEX = -2;
 const PEEK_MARGIN = 8;
 
@@ -632,9 +633,9 @@ export function EmoticonQuickBar({
                 </HapticTarget>
               );
             })}
-            {isCurrentQueryAnswered &&
-              isLoadingMore &&
-              Array.from({ length: SKELETON_COUNT }).map((_, skeletonOffset) => {
+            {!!isCurrentQueryAnswered &&
+              !!isLoadingMore &&
+              SKELETON_SLOTS.map((skeletonOffset) => {
                 const skeletonIndex = displayResults.length + skeletonOffset;
                 const isFocusable = focusIndex === skeletonIndex;
 
@@ -675,7 +676,7 @@ export function EmoticonQuickBar({
                   </HapticTarget>
                 );
               })}
-            {isCurrentQueryAnswered && hasMore && (
+            {!!isCurrentQueryAnswered && !!hasMore && (
               <LoadMoreSentinel
                 className="h-full w-px shrink-0"
                 rootRef={scrollerRef}

@@ -85,7 +85,7 @@ export function EmoticonPreview({ className, emoticon, onRemove, onFollow }: Emo
             aria-label={favorited ? "즐겨찾기 해제" : "즐겨찾기 추가"}
             onClick={() => toggleFavorite(emoticon)}
           />
-          {onFollow && (
+          {!!onFollow && (
             <IconButton
               buttonClassName="size-7 text-meta transition-colors hover:bg-canvas/60"
               iconClassName="size-4"

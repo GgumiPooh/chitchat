@@ -223,7 +223,7 @@ export function EmoticonPackBrowser({
           })}
         </div>
         <div ref={setSentinel} aria-hidden>
-          {isLoadingMore && (
+          {!!isLoadingMore && (
             <div className="flex items-center gap-sm px-md py-xs">
               <Skeleton className="size-11 shrink-0 rounded-sm" />
               <Skeleton className="h-4 flex-1 rounded-xs" />

@@ -54,13 +54,24 @@ export function MessageText({
     <span className={cn(className)}>
       {/* WARN: § 8.3. The `none` branch has to stay literally the old call. A message with no emoticon in it is every message written before this format, and `estimateRowHeight` prices those through `countTextLines` — one segment routed through the run walker instead would be a bubble the estimate no longer matches. */}
       {/* INFO: `solo` walks the segments too. `MessageRow` draws that case bubble-less and never reaches here, but a caller that did would otherwise print the placeholder character itself. */}
-      {inline.kind === "none"
-        ? renderText(text)
-        : inline.segments.map((segment, index) => (
-            <Fragment key={index}>{renderSegment(segment)}</Fragment>
-          ))}
+      {inline.kind === "none" ? renderText(text) : renderInlineSegments(inline.segments)}
     </span>
   );
+
+  function renderInlineSegments(segments: MessageSegment[]) {
+    let offset = 0;
+
+    return segments.map((segment) => {
+      const startOffset = offset;
+      offset += segment.kind === "text" ? segment.text.length : 1;
+      const segmentKey =
+        segment.kind === "text"
+          ? `text-${startOffset}`
+          : `emoticon-${segment.itemId}-${startOffset}`;
+
+      return <Fragment key={segmentKey}>{renderSegment(segment)}</Fragment>;
+    });
+  }
 
   function renderSegment(segment: MessageSegment) {
     if (segment.kind === "text") {
@@ -106,10 +117,15 @@ export function MessageText({
   }
 
   function renderText(value: string) {
-    return splitTextByUrls(value).map((segment, index) =>
-      segment.kind === "url" ? (
+    let offset = 0;
+
+    return splitTextByUrls(value).map((segment) => {
+      const segmentKey = `${segment.kind}-${offset}`;
+      offset += segment.value.length;
+
+      return segment.kind === "url" ? (
         <a
-          key={index}
+          key={segmentKey}
           className="underline underline-offset-2 transition-colors hover:text-primary active:text-primary-pressed"
           href={segment.value}
           target="_blank"
@@ -122,9 +138,9 @@ export function MessageText({
         </a>
       ) : (
         // INFO: REQUIREMENTS.md § 8.6.1. Only the written text is lit — a URL is one unbroken run the reader is meant to recognise as an address, and cutting a mark through it would break that shape for a match nobody was looking for there.
-        <Fragment key={index}>{renderMatches(segment.value)}</Fragment>
-      ),
-    );
+        <Fragment key={segmentKey}>{renderMatches(segment.value)}</Fragment>
+      );
+    });
   }
 
   function renderMatches(value: string) {
@@ -132,17 +148,24 @@ export function MessageText({
       return value;
     }
 
-    return splitTextByQuery(value, query).map((part, index) => (
-      <Fragment key={index}>
-        {part.isMatch ? (
-          // INFO: DESIGN.md § 6.8. The same `search-hit` the result row uses, so the line the list showed and the bubble it led to are marked the same way.
-          <mark className={cn("rounded-xs bg-search-hit text-ink", markClassName)}>
-            {part.value}
-          </mark>
-        ) : (
-          part.value
-        )}
-      </Fragment>
-    ));
+    let offset = 0;
+
+    return splitTextByQuery(value, query).map((part) => {
+      const partKey = `${part.isMatch ? "m" : "t"}-${offset}`;
+      offset += part.value.length;
+
+      return (
+        <Fragment key={partKey}>
+          {part.isMatch ? (
+            // INFO: DESIGN.md § 6.8. The same `search-hit` the result row uses, so the line the list showed and the bubble it led to are marked the same way.
+            <mark className={cn("rounded-xs bg-search-hit text-ink", markClassName)}>
+              {part.value}
+            </mark>
+          ) : (
+            part.value
+          )}
+        </Fragment>
+      );
+    });
   }
 }

@@ -127,7 +127,7 @@ export function MediaEditor({
           style={{ "--media-filter": filter.value } as CSSProperties}
         >
           {/* INFO: The cropper measures and loads on mount, so it waits for a real `src` rather than mounting against an empty one. */}
-          {sourceUrl && (
+          {!!sourceUrl && (
             <Cropper
               // WARN: Keyed by the ratio — the stencil reads `aspectRatio` when it initializes, so switching chips has to remount it or the box keeps the previous ratio.
               key={cropperKey}

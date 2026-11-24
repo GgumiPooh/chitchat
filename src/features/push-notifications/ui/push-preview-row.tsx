@@ -40,7 +40,7 @@ export function PushPreviewRow({ className }: PushPreviewRowProps) {
       label="알림 내용 표시"
       trailing={
         <Switch
-          checked={!isLockedByOffice && isActionable && previewEnabled}
+          checked={!isLockedByOffice && !!isActionable && previewEnabled}
           disabled={isBusy || isPreviewBusy || !isActionable || isLockedByOffice}
           haptic
           isOfflineGated
