@@ -27,8 +27,8 @@ import {
   useIsFinePointer,
   useUnsentWork,
   type EmoticonItemId,
-  type EmoticonPackId,
   type Nullable,
+  type UserId,
 } from "@/shared/lib";
 import { OFFLINE_MESSAGES, useOfflineGate } from "@/shared/offline-ux";
 import {
@@ -64,6 +64,13 @@ import {
   isKeywordCandidateContinuing,
 } from "../model/find-keyword-typo";
 import { toEmoticonKeywordsQuery } from "../model/keywords-query";
+import {
+  EMPTY_COMPOSER_DRAFT,
+  useComposerDraft,
+  type ComposerDraft,
+  type ComposerEmoticon,
+  type StagedEmoticon,
+} from "../model/use-composer-draft";
 import { useEmoticonSearch } from "../model/use-emoticon-search";
 import { useHiddenEmoticonPacks } from "../model/use-hidden-emoticon-packs";
 import { warmEmoticonUrls } from "../model/warm-emoticon-images";
@@ -102,24 +109,7 @@ const AI_TOGGLE_RETURN_DELAY = A_SECOND / 5;
 // INFO: § 13.8. Only the toggle's preview *disappearing* waits this out — a hit is shown the moment it decodes, but losing one mid-word (still typing past it, or the debounce chasing a faster hand) reverts to 스마일 and back on almost every keystroke without it.
 const TOGGLE_PREVIEW_HIDE_DEBOUNCE = A_SECOND / 3;
 
-/** An emoticon the draft can hold inside its text — REQUIREMENTS.md § 6.'s `OBJECT_PLACEHOLDER`, with what it takes to draw one. */
-export type ComposerEmoticon = {
-  packId: EmoticonPackId;
-  /** REQUIREMENTS.md § 13.4. `updated_at` in milliseconds, which is what an edited item's asset URL is told apart by. */
-  version: number;
-  /** The asset's own pixels; the box is one line tall and takes only their ratio. */
-  width: number;
-  height: number;
-  hasAudio: boolean;
-  name?: Nullable<string>;
-  id: EmoticonItemId;
-};
-
-// WARN: The key is the draft's own, never the item id — the same emoticon twice is two placeholders, and a deletion has to say which of them went.
-type StagedEmoticon = ComposerEmoticon & { key: string };
-
-// INFO: One state and not two. The text and the emoticons standing in it are read as a pair (`isMessageContentPaired`), so nothing may re-render holding one of them from before an edit.
-type Draft = { text: string; emoticons: StagedEmoticon[] };
+export type { ComposerEmoticon } from "../model/use-composer-draft";
 
 /** What a send hands over: the text with its placeholders, and what each one stands for. */
 export type ComposedMessage = {
@@ -128,11 +118,11 @@ export type ComposedMessage = {
   isQuickSendFollowUp?: boolean;
 };
 
-const EMPTY_DRAFT: Draft = { text: "", emoticons: [] };
-
 export type MessageComposerProps = {
   className?: string;
   fieldClassName?: string;
+  /** REQUIREMENTS.md § 8.1. Scopes the persisted draft key per signed-in account so two accounts on one browser never share unsent text. */
+  currentUserId: UserId;
   /** Attachments and a staged emoticon both sit above the composer, so send stays available on an empty field. */
   hasAttachments?: boolean;
   /** REQUIREMENTS.md § 9.1. Files still being decoded into the tray — the send is held until they land, never sent around them. */
@@ -249,6 +239,7 @@ export type MessageComposerProps = {
 export function MessageComposer({
   className,
   fieldClassName,
+  currentUserId,
   hasAttachments = false,
   isStaging = false,
   isEmoticonPickerOpen = false,
@@ -316,7 +307,15 @@ export function MessageComposer({
   const keywordSpanRef = useRef<Nullable<HTMLSpanElement>>(null);
   // INFO: § 8.14. Where the field last held its caret, which is where an emoticon from the picker goes in. Written by the field itself; null until it has held one.
   const caretOffsetRef = useRef<Nullable<number>>(null);
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const {
+    draft: composingDraft,
+    isHydrated,
+    setDraft: setComposingDraft,
+    clearDraft: clearComposingDraft,
+  } = useComposerDraft(currentUserId);
+  // INFO: REQUIREMENTS.md § 8.13. A message being corrected lives in component state rather than the persisted composing draft, so entering, cancelling, or closing mid-edit never overwrites or leaks it.
+  const [editingDraft, setEditingDraft] = useState<ComposerDraft>(EMPTY_COMPOSER_DRAFT);
+  const draft = isEditing ? editingDraft : composingDraft;
   /**
    * Whether the field is a plain `Textarea` (`false`) or an `EditableField` (`true`).
    * Mobile Safari mispaints the contenteditable caret after a newline, so a draft with
@@ -339,10 +338,12 @@ export function MessageComposer({
   const pendingRefocusRef = useRef(false);
   // INFO: REQUIREMENTS.md § 8.13. The last seed this component has taken, so the render-phase adjustment below fires once per instruction rather than on every render.
   const [seenSeedToken, setSeenSeedToken] = useState(seededDraft?.token);
-  // INFO: § 13.6. The last emoticon taken from the picker, for the reason the seed keeps a token — the adjustment below is the same one.
+  // INFO: § 13.6. The last emoticon taken from the picker — edit mode adjusts during render while the persisted composing draft applies in `useLayoutEffect`.
   const [seenInsertToken, setSeenInsertToken] = useState(insertedEmoticon?.token);
-  // INFO: § 13. 미니's 지우기, for the reason `seenInsertToken` keeps one — the adjustment below is the same shape, run in reverse.
+  const appliedInsertTokenRef = useRef(insertedEmoticon?.token);
+  // INFO: § 13. 미니's 지우기, on `seenInsertToken`'s own split.
   const [seenDeleteToken, setSeenDeleteToken] = useState(deleteRequest?.token);
+  const appliedDeleteTokenRef = useRef(deleteRequest?.token);
   // INFO: § 13.8. What the last tap searched for, so a send can tell whether the field still holds only that.
   const tappedQueryRef = useRef<Nullable<string>>(null);
   const isCoarsePointer = useIsCoarsePointer();
@@ -361,20 +362,43 @@ export function MessageComposer({
   }
 
   // INFO: DESIGN.md § 6.6. The burst is keyed rather than toggled: a CSS animation restarts on a remount, and nothing else in this row may remount (see the send button's own WARN).
-  // INFO: React's "adjust state during render", as `ActionSheet` does — the token is seeded from the first render's own state, so a room re-entered with a draft already in the field opens without throwing sparks at nobody.
+  // INFO: React's "adjust state during render", as `ActionSheet` does — seeded from the first hydrated snapshot and reset across edit mode exits so returning to a persisted draft starts collapsed without throwing sparks at nobody.
   const [sparkle, setSparkle] = useState({
+    isHydrated,
+    isEditing,
     isCollapsed: isAiToggleCollapsed,
     isAiMode,
     collapseToken: 0,
     modeToken: 0,
+    hasToggledCollapse: false,
   });
-  if (sparkle.isCollapsed !== isAiToggleCollapsed || sparkle.isAiMode !== isAiMode) {
+  if (
+    sparkle.isHydrated !== isHydrated ||
+    sparkle.isEditing !== isEditing ||
+    sparkle.isCollapsed !== isAiToggleCollapsed ||
+    sparkle.isAiMode !== isAiMode
+  ) {
+    const isExitingEdit = sparkle.isEditing && !isEditing;
+    const isSilentSync = (!sparkle.isHydrated && isHydrated) || isExitingEdit;
+    const didToggleCollapse = !isSilentSync && sparkle.isCollapsed !== isAiToggleCollapsed;
+
     setSparkle({
+      isHydrated,
+      isEditing,
       isCollapsed: isAiToggleCollapsed,
       isAiMode,
-      collapseToken: isAiToggleCollapsed ? sparkle.collapseToken + 1 : sparkle.collapseToken,
+      collapseToken: isExitingEdit
+        ? 0
+        : didToggleCollapse && isAiToggleCollapsed
+          ? sparkle.collapseToken + 1
+          : sparkle.collapseToken,
       // INFO: DESIGN.md § 6.6. Counted both ways, where the collapse counts one — entering and leaving AI 질문 are each a deliberate press on this button, and the collapse's return is only the field going quiet.
-      modeToken: sparkle.isAiMode !== isAiMode ? sparkle.modeToken + 1 : sparkle.modeToken,
+      modeToken: isExitingEdit
+        ? 0
+        : !isSilentSync && sparkle.isAiMode !== isAiMode
+          ? sparkle.modeToken + 1
+          : sparkle.modeToken,
+      hasToggledCollapse: isExitingEdit ? false : sparkle.hasToggledCollapse || didToggleCollapse,
     });
   }
   // WARN: The sum, so each glyph can still gate its own pop on the half that moves it — the burst is thrown by both, and keyed on one counter it would be dropped whenever the two changed in the same render.
@@ -586,40 +610,40 @@ export function MessageComposer({
    */
   if (seededDraft !== undefined && seededDraft.token !== seenSeedToken) {
     setSeenSeedToken(seededDraft.token);
-    setDraft(toSeededDraft(seededDraft));
+    setEditingDraft(toSeededDraft(seededDraft));
   }
 
   /**
    * REQUIREMENTS.md § 13.6. The picker's emoticon, standing in the draft.
    *
-   * WARN: Adjusted during render and keyed on the token, for the seed's reasons above.
-   * The key is minted from the token rather than from a counter, so the adjustment
-   * stays pure and StrictMode's second pass appends the same emoticon rather than a
-   * second one.
+   * WARN: Edit mode adjusts during render while composing applies in `useLayoutEffect` below — writing `localStorage` via `synced-storage` is a side effect that dispatches a synchronous `StorageEvent` and must not run during render.
    */
   if (insertedEmoticon !== undefined && insertedEmoticon.token !== seenInsertToken) {
     setSeenInsertToken(insertedEmoticon.token);
 
-    // WARN: Read outside the updater, which must stay pure — this is the field's own DOM position rather than anything derivable from the draft.
-    // INFO: `handleTextareaSelect` keeps this the same ref's job while the field is not yet elevated, so this read never has to branch on which element wrote it.
-    const caret = caretOffsetRef.current;
+    if (isEditing) {
+      // WARN: Read outside the updater, which must stay pure — this is the field's own DOM position rather than anything derivable from the draft.
+      // INFO: `handleTextareaSelect` keeps this the same ref's job while the field is not yet elevated, so this read never has to branch on which element wrote it.
+      const caret = caretOffsetRef.current;
 
-    setDraft((current) =>
-      hasRoomForEmoticon(current) ? toInsertedDraft(current, insertedEmoticon, caret) : current,
-    );
+      setEditingDraft((current) =>
+        hasRoomForEmoticon(current) ? toInsertedDraft(current, insertedEmoticon, caret) : current,
+      );
+    }
   }
 
   /**
    * REQUIREMENTS.md § 13. 미니's own 지우기 button — the same Backspace the field's own
-   * key would take, applied for `insertedEmoticon`'s reasons: during render, keyed on
-   * the token.
+   * key would take, on `insertedEmoticon`'s split between edit state and persisted draft.
    */
   if (deleteRequest !== undefined && deleteRequest.token !== seenDeleteToken) {
     setSeenDeleteToken(deleteRequest.token);
 
-    const caret = caretOffsetRef.current;
+    if (isEditing) {
+      const caret = caretOffsetRef.current;
 
-    setDraft((current) => toDeletedDraft(current, caret));
+      setEditingDraft((current) => toDeletedDraft(current, caret));
+    }
   }
 
   /**
@@ -645,18 +669,47 @@ export function MessageComposer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seededDraft?.token]);
 
-  // WARN: § 8.12. The insertion above never goes through `onChange` either, and an emoticon put into the draft is composing — without this 입력 중 only starts at the next keystroke, and never for a message that is nothing but emoticons.
-  useEffect(() => {
-    if (insertedEmoticon !== undefined) {
-      onEdit?.(true);
+  // WARN: § 8.12., § 13.6. Persisted insertions flush synchronously before paint here rather than during render, and raise 입력 중 on the same commit because insertions bypass `onChange`.
+  useLayoutEffect(() => {
+    if (
+      insertedEmoticon === undefined ||
+      insertedEmoticon.token === appliedInsertTokenRef.current
+    ) {
+      return;
     }
+
+    appliedInsertTokenRef.current = insertedEmoticon.token;
+
+    if (!isEditing && hasRoomForEmoticon(composingDraft)) {
+      const caret = caretOffsetRef.current;
+
+      setComposingDraft((current) =>
+        hasRoomForEmoticon(current) ? toInsertedDraft(current, insertedEmoticon, caret) : current,
+      );
+    }
+
+    onEdit?.(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [insertedEmoticon?.token]);
 
-  // WARN: § 8.12. The deletion above never goes through `onChange` either. Read here rather than closed over above — this runs after the render-phase adjustment has committed, so `draft` is the one it left behind, and a 지우기 that empties the field reports `false` exactly as the last Backspace on the field itself would.
-  useEffect(() => {
-    if (deleteRequest !== undefined) {
-      onEdit?.(draft.text.trim().length > 0);
+  // WARN: § 8.12., § 13. Same pre-paint split as `insertedEmoticon` — computes the post-delete draft before notifying so emptying the field retracts 입력 중 immediately.
+  useLayoutEffect(() => {
+    if (deleteRequest === undefined || deleteRequest.token === appliedDeleteTokenRef.current) {
+      return;
+    }
+
+    appliedDeleteTokenRef.current = deleteRequest.token;
+
+    if (isEditing) {
+      onEdit?.(editingDraft.text.trim().length > 0);
+    } else {
+      const next = toDeletedDraft(composingDraft, caretOffsetRef.current);
+
+      if (next !== composingDraft) {
+        setComposingDraft(next);
+      }
+
+      onEdit?.(next.text.trim().length > 0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deleteRequest?.token]);
@@ -823,7 +876,7 @@ export function MessageComposer({
                   setFallbackKeywordQuery(null);
                 }
 
-                setDraft((current) => ({
+                updateActiveDraft((current) => ({
                   text: next,
                   emoticons: toSurviving(current.emoticons, keys),
                 }));
@@ -889,7 +942,10 @@ export function MessageComposer({
             // WARN: DESIGN.md § 6.6. The box collapses and the button inside it does not move: it is `absolute` on the edge the emoticon toggle holds, so the glyph pops where it stood while the field grows into its 44. No `overflow-hidden` — the sparks have to leave this box, which is what `glyph-pop-out`'s `forwards` fill then pays for.
             <div
               className={cn(
-                "relative h-11 shrink-0 transition-[width,margin] duration-(--duration-state) ease-press motion-reduce:transition-none",
+                "relative h-11 shrink-0",
+                // INFO: Deferred until after hydration so a restored draft starts collapsed without playing a width collapse on reload.
+                isHydrated &&
+                  "transition-[width,margin] duration-(--duration-state) ease-press motion-reduce:transition-none",
                 // WARN: `pointer-events-none` alongside `inert`, which takes the tab order but leaves a 44px box hit-testing over the field it has just made room in.
                 isAiToggleCollapsed ? "pointer-events-none -ml-2xs w-0" : "w-11",
               )}
@@ -925,7 +981,11 @@ export function MessageComposer({
                 // INFO: DESIGN.md § 4.1.3. Coloured at rest, which is why `ai` is its own token — the pressed state is the tint behind it rather than the glyph changing colour.
                 buttonClassName={cn("text-ai hover:text-ai", isAiMode && "bg-ai-tint")}
                 iconClassName={cn(
-                  isAiToggleCollapsed ? "glyph-pop-out" : collapseToken > 0 && "glyph-pop-in",
+                  isAiToggleCollapsed
+                    ? collapseToken > 0
+                      ? "glyph-pop-out"
+                      : "scale-0 opacity-0"
+                    : sparkle.hasToggledCollapse && "glyph-pop-in",
                 )}
                 Icon={Sparkles}
                 haptic
@@ -1028,13 +1088,29 @@ export function MessageComposer({
     setRetainedNotifyMode("notify");
   }
 
+  function updateActiveDraft(action: ComposerDraft | ((current: ComposerDraft) => ComposerDraft)) {
+    if (isEditing) {
+      setEditingDraft(action);
+    } else {
+      setComposingDraft(action);
+    }
+  }
+
+  function clearActiveDraft() {
+    if (isEditing) {
+      setEditingDraft(EMPTY_COMPOSER_DRAFT);
+    } else {
+      clearComposingDraft();
+    }
+  }
+
   function submit() {
     if (!canSend) {
       return;
     }
 
     onSend({ text: draft.text, emoticons: draft.emoticons });
-    setDraft(EMPTY_DRAFT);
+    clearActiveDraft();
     setFallbackKeywordQuery(null);
     // WARN: REQUIREMENTS.md § 8.12. The send is the end of composing, and it clears the field without going through `onChange` — so nothing else here would ever retract the broadcast, and 입력 중 would sit under the message that had just arrived.
     onEdit?.(false);
@@ -1073,7 +1149,7 @@ export function MessageComposer({
       });
     }
 
-    setDraft(EMPTY_DRAFT);
+    clearActiveDraft();
     setFallbackKeywordQuery(null);
     // WARN: The clear never goes through `onChange`, so the § 8.12. broadcast has to be retracted by hand or 입력 중 outlives the send.
     onEdit?.(false);
@@ -1173,7 +1249,7 @@ export function MessageComposer({
       setFallbackKeywordQuery(null);
     }
 
-    setDraft({ text: next, emoticons: [] });
+    updateActiveDraft({ text: next, emoticons: [] });
     tappedQueryRef.current = null;
     onEdit?.(next.trim().length > 0);
 
@@ -1380,7 +1456,7 @@ function toSurviving(emoticons: StagedEmoticon[], keys: string[]): StagedEmotico
  * one written in through `value` passes neither of `EditableField`'s length guards — so
  * the length half is refused here, or the route answers 400 and the bubble stays failed.
  */
-function hasRoomForEmoticon({ text, emoticons }: Draft): boolean {
+function hasRoomForEmoticon({ text, emoticons }: ComposerDraft): boolean {
   return emoticons.length < MAX_EMOTICON_ID_LOOKUP && text.length < MAX_MESSAGE_LENGTH;
 }
 
@@ -1397,21 +1473,37 @@ function hasRoomForEmoticon({ text, emoticons }: Draft): boolean {
  * field last reported, and the send that empties this one goes nowhere near it.
  */
 function toInsertedDraft(
-  current: Draft,
+  current: ComposerDraft,
   { emoticon, token }: NonNullable<MessageComposerProps["insertedEmoticon"]>,
   caret: Nullable<number>,
-): Draft {
+): ComposerDraft {
   const at = Math.min(caret ?? current.text.length, current.text.length);
   const index = toPlaceholderIndex(current.text, at);
+  const key = toUniqueEmoticonKey(current.emoticons, `${token}`);
 
   return {
     text: `${current.text.slice(0, at)}${OBJECT_PLACEHOLDER}${current.text.slice(at)}`,
     emoticons: [
       ...current.emoticons.slice(0, index),
-      { ...emoticon, key: `${token}` },
+      { ...emoticon, name: emoticon.name ?? null, key },
       ...current.emoticons.slice(index),
     ],
   };
+}
+
+// WARN: A draft restored from `localStorage` carries keys from an earlier session whose `token` counter restarted at 1 — suffixing collisions deterministically keeps keys unique across reloads and tabs while staying pure.
+function toUniqueEmoticonKey(emoticons: readonly StagedEmoticon[], base: string): string {
+  if (!emoticons.some((emoticon) => emoticon.key === base)) {
+    return base;
+  }
+
+  let suffix = 1;
+
+  while (emoticons.some((emoticon) => emoticon.key === `${base}-${suffix}`)) {
+    suffix += 1;
+  }
+
+  return `${base}-${suffix}`;
 }
 
 /**
@@ -1424,7 +1516,7 @@ function toInsertedDraft(
  * ZWJ family emoji into pieces neither side can render. `GRAPHEME_SEGMENTER` is what
  * finds the boundary a single Backspace is meant to clear in one press.
  */
-function toDeletedDraft(current: Draft, caret: Nullable<number>): Draft {
+function toDeletedDraft(current: ComposerDraft, caret: Nullable<number>): ComposerDraft {
   const at = Math.min(caret ?? current.text.length, current.text.length);
 
   if (at === 0) {
@@ -1467,7 +1559,7 @@ function toSeededDraft({
   text,
   emoticons = [],
   token,
-}: NonNullable<MessageComposerProps["seededDraft"]>): Draft {
+}: NonNullable<MessageComposerProps["seededDraft"]>): ComposerDraft {
   return {
     text,
     emoticons: emoticons.map((emoticon, index) => ({ ...emoticon, key: `${token}:${index}` })),

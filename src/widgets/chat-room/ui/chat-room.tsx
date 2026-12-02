@@ -2442,6 +2442,7 @@ export function ChatRoom({
                 </div>
               )}
               <MessageComposer
+                currentUserId={currentUserId}
                 hasAttachments={selection.drafts.length > 0 || stagedEmoticon !== null}
                 isStaging={selection.pendingCount > 0}
                 isEmoticonPickerOpen={isEmoticonPanelOpen}
@@ -5103,7 +5104,7 @@ export function ChatRoom({
     });
   }
 
-  // INFO: REQUIREMENTS.md § 8.13. Leaves the field empty rather than restoring whatever was half-typed before the edit — the draft the composer held is the one that has just been abandoned.
+  // INFO: REQUIREMENTS.md § 8.13. Clears the edit buffer and exits correction mode — `MessageComposer` keeps its persisted composing draft separate, so whatever was being typed before the edit returns untouched.
   function cancelEdit() {
     setEditingId(null);
     seedDraft("");
