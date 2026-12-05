@@ -49,6 +49,12 @@ ENV BUILD_SHA=$BUILD_SHA
 # INFO: `pnpm build` is lint:steiger + next build, so an architecture violation fails the image rather than the deploy (REQUIREMENTS.md § 15.).
 RUN pnpm build
 
+# INFO: `output: "standalone"` traces only `server.js` imports, omitting `drizzle-orm/postgres-js/migrator`; stage an isolated copy for deploy-time migrations (both packages have zero runtime dependencies).
+RUN mkdir -p /app/.migrate/node_modules \
+	&& cp -rL /app/node_modules/drizzle-orm /app/.migrate/node_modules/drizzle-orm \
+	&& cp -rL /app/node_modules/postgres /app/.migrate/node_modules/postgres \
+	&& cp /app/scripts/db-migrate.mjs /app/.migrate/db-migrate.mjs
+
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
@@ -68,6 +74,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 # WARN: `output: "standalone"` copies neither of these two; server.js serves them only once they are placed here by hand.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.migrate ./migrate
+COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 
 USER nextjs
 EXPOSE 3000

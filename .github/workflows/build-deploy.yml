@@ -93,6 +93,9 @@ jobs:
             echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
             sudo docker compose pull
 
+            # INFO: Apply pending Drizzle migrations against /opt/jandh/.env before cutting traffic over to the new image; a failure aborts the deploy under `set -e`.
+            sudo docker compose run --rm --no-deps app node migrate/db-migrate.mjs
+
             sudo docker rm -f jandh-static >/dev/null 2>&1 || true
             sudo docker create --name jandh-static ghcr.io/ggumipooh/jandh:latest
             sudo mkdir -p /srv/www/jandh/_next/static
