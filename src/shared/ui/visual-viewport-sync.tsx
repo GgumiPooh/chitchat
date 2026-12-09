@@ -60,13 +60,28 @@ export function VisualViewportSync() {
       return measured;
     }
 
+    function measureSafeAreaTop(): number {
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "position:absolute;top:0;left:0;height:env(safe-area-inset-top);pointer-events:none;visibility:hidden;";
+      root.appendChild(probe);
+      const measured = probe.getBoundingClientRect().height;
+      probe.remove();
+      return measured;
+    }
+
     function getStandaloneScreenHeight(): number {
       if (!isIos() || typeof window === "undefined" || !window.screen) {
         return 0;
       }
 
-      // WARN: User agent check distinguishes iPhone/iPod from iPad, where Split View and Stage Manager allow windows smaller than the hardware screen. On iPhone standalone PWA, the window is unconditionally the full display screen.
+      // WARN: User agent check distinguishes iPhone/iPod from iPad, where Split View and Stage Manager allow windows smaller than the hardware screen.
       if (!/iPhone|iPod/.test(window.navigator.userAgent)) {
+        return 0;
+      }
+
+      // WARN: DESIGN.md § 3.4. Only a window drawn under the status bar is the whole screen — an install whose cached status bar style is `default` starts below it, and clamping that window to `screen.height` pushed the composer a status bar's height off the bottom edge.
+      if (measureSafeAreaTop() <= 0) {
         return 0;
       }
 
@@ -164,12 +179,17 @@ export function VisualViewportSync() {
       if (width !== lastWidth) {
         lastWidth = width;
         lvhHeight = measureLvh();
-        screenHeight = getStandaloneScreenHeight();
       }
 
       // INFO: When no editable element is focused, the resting height cannot legitimately be smaller than the layout window (e.g. WebKit standalone PWA reporting small viewport height with ghost toolbars or stuck post-dismissal height). In standalone PWA where no browser toolbars exist, clamping to `100lvh` and hardware screen height on iPhone prevents the bottom chin gap on cold launch while preserving true keyboard shrink.
       const isFieldActive =
         isEditableElement(document.activeElement) || root.hasAttribute(KEYBOARD_OVERLAID_ATTRIBUTE);
+
+      // WARN: DESIGN.md § 3.4. Re-read on every resting write rather than per width — the safe-area inset that gates it reports `0` on a cold launch before iOS settles the window.
+      if (!isFieldActive) {
+        screenHeight = getStandaloneScreenHeight();
+      }
+
       const minRestingHeight = isStandalone()
         ? Math.max(height, window.innerHeight, lvhHeight, screenHeight)
         : Math.max(height, window.innerHeight);
