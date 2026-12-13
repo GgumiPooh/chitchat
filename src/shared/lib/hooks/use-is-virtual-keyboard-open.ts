@@ -15,8 +15,14 @@ export const KEYBOARD_OVERLAID_ATTRIBUTE = "data-keyboard-overlaid";
 // WARN: Not shorter. WebKit reports the slide in a handful of coarse steps, and a window narrower than the gap between two of them settles in the middle of the keyboard's move — which is the early end this exists to remove.
 export const VIEWPORT_QUIET_WINDOW = A_SECOND / 5;
 
-// INFO: DESIGN.md § 3.4. Staggered delays across the iOS app switcher and spring transition (~350ms to 500ms) where WebKit restores visualViewport.height without firing a resize event.
-export const RESUME_STAGGER_DELAYS = [100, 250, 500, 800] as const;
+// INFO: DESIGN.md § 3.4. Staggered delays across the iOS app switcher spring (~350ms to 500ms) and standalone WebView expansion (~400ms to 900ms) where WebKit can restore height without a visualViewport resize event.
+export const RESUME_STAGGER_DELAYS = [
+  A_SECOND / 10,
+  A_SECOND / 4,
+  A_SECOND / 2,
+  A_SECOND * 0.8,
+  A_SECOND * 1.2,
+] as const;
 
 /**
  * Whether the visual viewport is still moving — a keyboard mid-slide, up or down.
@@ -85,6 +91,7 @@ export function useIsVirtualKeyboardOpen(): boolean {
 
     sync();
     viewport.addEventListener("resize", sync);
+    window.addEventListener("resize", sync);
     // INFO: Focus moving between two fields keeps the keyboard up and fires no resize, so the opening signal needs this.
     document.addEventListener("focusin", sync);
     // WARN: WebKit frequently omits resize on keyboard dismissal upon blur. Staggered checks re-evaluate isOpen once keys slide down.
@@ -97,6 +104,7 @@ export function useIsVirtualKeyboardOpen(): boolean {
       resumeTimers.forEach(clearTimeout);
       blurTimers.forEach(clearTimeout);
       viewport.removeEventListener("resize", sync);
+      window.removeEventListener("resize", sync);
       document.removeEventListener("focusin", sync);
       document.removeEventListener("focusout", onFocusOut);
       document.removeEventListener("visibilitychange", resume);

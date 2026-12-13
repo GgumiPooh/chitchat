@@ -348,6 +348,8 @@
   /* INFO: DESIGN.md § 3.4. What the chat screen is tall: the visual viewport, except while 검색's field holds the keyboard, where the screen stands still and the keys cover the sheet instead. */
   --viewport-resting-height: 100dvh;
   --chat-screen-height: var(--viewport-height, 100dvh);
+  /* INFO: DESIGN.md § 3.4. Minimum in-flow height for the document and shell column — `100dvh` in a browser tab, expanded to `100vh` in standalone PWA only while `env(safe-area-inset-top)` is non-zero. */
+  --shell-min-height: 100dvh;
   /* WARN: DESIGN.md § 3.4. `0s` until a height has been measured, and that is the whole of what keeps a standalone cold launch still — see the section for what iOS moves after the first paint. */
   --viewport-settle-duration: 0s;
   /* INFO: DESIGN.md § 3.4. The keyboard FLIP — the composer and the list easing on `transform` after the chat screen's height has landed in one shot. */
@@ -402,15 +404,16 @@
   }
 }
 
-/* INFO: DESIGN.md § 3.4. In standalone PWA there are no browser toolbars, so the resting height is the large viewport (`100lvh`). On cold launch before `VisualViewportSync` sets `--viewport-height`, `--chat-screen-height: var(--viewport-height, 100lvh)` provides the fallback, while the synchronous inline script in `app/layout.tsx` pre-seeds `--viewport-height` to the hardware screen height on iPhone, eliminating any cold-launch chin gap. When the virtual keyboard opens, `--chat-screen-height` follows `--viewport-height` to shrink above the keys. */
-@media (display-mode: standalone) {
+/* INFO: DESIGN.md § 3.4. On standalone PWAs drawn behind the status bar (`env(safe-area-inset-top) > 0`), iOS WebKit starts the WebView one status bar short (`100dvh < 100vh`) unless the in-flow root reaches `100vh` (WebKit Bug #254868), whereas `default`-status-bar installs (WebKit Bug #301994) report `safe-area-inset-top: 0px` and permanently stop below the status bar so `min()` resolves to `100dvh`. */
+/* WARN: DESIGN.md § 3.4. Never override `--chat-screen-height` or `--viewport-resting-height` with `100lvh` here — `100lvh` reports `screen.height` even when the WebView starts below the status bar or has not expanded yet, which slices the composer off at the WebView boundary. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
   :root {
-    --viewport-resting-height: var(--viewport-height, 100lvh);
-    --chat-screen-height: var(--viewport-height, 100lvh);
+    --shell-min-height: min(100vh, calc(100dvh + env(safe-area-inset-top, 0px) * 2));
   }
 
-  :root[data-keyboard-open] {
-    --chat-screen-height: var(--viewport-height, 100lvh);
+  /* INFO: DESIGN.md § 3.4. Stepping `--shell-min-height` down to `100dvh` for one frame on resume re-triggers WebKit's WebView expansion pass when `innerHeight` shrunk behind a root that was already at `100vh`. */
+  :root[data-viewport-nudge] {
+    --shell-min-height: 100dvh;
   }
 }
 

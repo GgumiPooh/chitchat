@@ -59,7 +59,7 @@ export function MainShell({
     return (
       <div
         className={cn(
-          "flex min-h-[var(--viewport-height,100dvh)] w-full items-center justify-center bg-canvas",
+          "flex min-h-(--shell-min-height) w-full items-center justify-center bg-canvas",
           className,
         )}
       >
@@ -84,7 +84,7 @@ export function MainShell({
         {/* INFO: DESIGN.md § 3.3. `shell-edge` draws it 1px *outside* the box, so the phone — where the column is the full width — never sees it. */}
         <Container
           className={cn(
-            "relative flex min-h-dvh max-w-none flex-col bg-canvas px-0 shell-edge md:pl-(--rail-width)",
+            "relative flex min-h-(--shell-min-height) max-w-none flex-col bg-canvas px-0 shell-edge md:pl-(--rail-width)",
             className,
           )}
           id={APP_SHELL_ID}

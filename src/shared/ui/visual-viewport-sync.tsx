@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  A_SECOND,
   KEYBOARD_OVERLAID_ATTRIBUTE,
   MIN_KEYBOARD_HEIGHT,
   RESUME_STAGGER_DELAYS,
@@ -22,6 +23,8 @@ const TOP_PROPERTY = "--viewport-top";
 const BOTTOM_PROPERTY = "--viewport-bottom";
 // INFO: DESIGN.md § 3.4. Arms the eased responses to a viewport move, which are corrections rather than motion until a height has actually been measured.
 const SYNCED_ATTRIBUTE = "data-viewport-synced";
+// INFO: DESIGN.md § 3.4. Drops `--shell-min-height` to `100dvh` for one frame on resume so restoring it re-triggers WebKit's standalone WebView expansion pass.
+const NUDGE_ATTRIBUTE = "data-viewport-nudge";
 
 /**
  * Mirrors the visual viewport onto the root element so the app shell can size
@@ -47,6 +50,7 @@ export function VisualViewportSync() {
     }
 
     let frame = 0;
+    let nudgeFrame = 0;
     let settleTimer: ReturnType<typeof setTimeout>;
     let resumeTimers: ReturnType<typeof setTimeout>[] = [];
 
@@ -70,33 +74,7 @@ export function VisualViewportSync() {
       return measured;
     }
 
-    function getStandaloneScreenHeight(): number {
-      if (!isIos() || typeof window === "undefined" || !window.screen) {
-        return 0;
-      }
-
-      // WARN: User agent check distinguishes iPhone/iPod from iPad, where Split View and Stage Manager allow windows smaller than the hardware screen.
-      if (!/iPhone|iPod/.test(window.navigator.userAgent)) {
-        return 0;
-      }
-
-      // WARN: DESIGN.md § 3.4. Only a window drawn under the status bar is the whole screen — an install whose cached status bar style is `default` starts below it, and clamping that window to `screen.height` pushed the composer a status bar's height off the bottom edge.
-      if (measureSafeAreaTop() <= 0) {
-        return 0;
-      }
-
-      const isLandscape = window.innerWidth > window.innerHeight;
-      return isLandscape
-        ? Math.min(window.screen.width, window.screen.height)
-        : Math.max(window.screen.width, window.screen.height);
-    }
-
-    let lastWidth = viewport.width;
-    let lvhHeight = measureLvh();
-    let screenHeight = getStandaloneScreenHeight();
-    let restingHeight = isStandalone()
-      ? Math.max(viewport.height, window.innerHeight, lvhHeight, screenHeight)
-      : viewport.height;
+    let restingHeight = Math.max(viewport.height, window.innerHeight);
     let keyboardHeight = 0;
     // WARN: As `useIsVirtualKeyboardOpen` is gated — a desktop window resized while a field is focused is a drop past the threshold too, and it would be remembered as a keyboard.
     const hasVirtualKeyboard = matchMedia("(pointer: coarse)").matches;
@@ -115,6 +93,7 @@ export function VisualViewportSync() {
     });
     viewport.addEventListener("resize", sync);
     viewport.addEventListener("scroll", syncPan);
+    window.addEventListener("resize", sync);
     document.addEventListener("focusout", onFocusOut);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pageshow", onPageShow);
@@ -122,12 +101,14 @@ export function VisualViewportSync() {
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(nudgeFrame);
       clearTimeout(settleTimer);
       resumeTimers.forEach(clearTimeout);
       blurTimers.forEach(clearTimeout);
       window.removeEventListener("pointerdown", onPointerDownResume, true);
       viewport.removeEventListener("resize", sync);
       viewport.removeEventListener("scroll", syncPan);
+      window.removeEventListener("resize", sync);
       document.removeEventListener("focusout", onFocusOut);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pageshow", onPageShow);
@@ -137,6 +118,7 @@ export function VisualViewportSync() {
       root.style.removeProperty(TOP_PROPERTY);
       root.style.removeProperty(BOTTOM_PROPERTY);
       root.removeAttribute(SYNCED_ATTRIBUTE);
+      root.removeAttribute(NUDGE_ATTRIBUTE);
     };
 
     // WARN: iOS Safari WebKit frequently omits the visualViewport resize event when the keyboard dismisses on blur. Staggered syncs ensure the shell recovers its full height.
@@ -174,26 +156,12 @@ export function VisualViewportSync() {
     }
 
     function write() {
-      const { height, width, offsetTop } = viewport as VisualViewport;
+      const { height, offsetTop } = viewport as VisualViewport;
 
-      if (width !== lastWidth) {
-        lastWidth = width;
-        lvhHeight = measureLvh();
-      }
-
-      // INFO: When no editable element is focused, the resting height cannot legitimately be smaller than the layout window (e.g. WebKit standalone PWA reporting small viewport height with ghost toolbars or stuck post-dismissal height). In standalone PWA where no browser toolbars exist, clamping to `100lvh` and hardware screen height on iPhone prevents the bottom chin gap on cold launch while preserving true keyboard shrink.
+      // WARN: DESIGN.md § 3.4. Never clamp resting height to `100lvh` or `screen.height` — WebKit clips past `window.innerHeight` on `default`-status-bar installs (WebKit Bug #301994) and on unexpanded `black-translucent` WebViews (WebKit Bug #254868), which slices or hides the composer.
       const isFieldActive =
         isEditableElement(document.activeElement) || root.hasAttribute(KEYBOARD_OVERLAID_ATTRIBUTE);
-
-      // WARN: DESIGN.md § 3.4. Re-read on every resting write rather than per width — the safe-area inset that gates it reports `0` on a cold launch before iOS settles the window.
-      if (!isFieldActive) {
-        screenHeight = getStandaloneScreenHeight();
-      }
-
-      const minRestingHeight = isStandalone()
-        ? Math.max(height, window.innerHeight, lvhHeight, screenHeight)
-        : Math.max(height, window.innerHeight);
-      const effectiveHeight = isFieldActive ? height : minRestingHeight;
+      const effectiveHeight = isFieldActive ? height : Math.max(height, window.innerHeight);
 
       root.style.setProperty(HEIGHT_PROPERTY, `${effectiveHeight}px`);
       // WARN: DESIGN.md § 3.4. Held while a field is focused rather than the largest height seen at this width — Safari's toolbar collapses on the document-scrolling screens and chat never sees that height, so a maximum left the chat screen a toolbar too tall once the keys went down.
@@ -228,9 +196,36 @@ export function VisualViewportSync() {
       root.setAttribute(SYNCED_ATTRIBUTE, "");
     }
 
+    // INFO: DESIGN.md § 3.4. On iOS `black-translucent` standalone installs (`env(safe-area-inset-top) > 0`), WebKit can resume with `window.innerHeight` shrunk by one status bar while `--shell-min-height` is already at `100vh`; stepping it to `100dvh` for one frame re-triggers expansion without touching `default`-status-bar installs.
+    function nudgeStandaloneViewport() {
+      if (!isStandalone() || !isIos()) {
+        return;
+      }
+
+      const isFieldActive =
+        isEditableElement(document.activeElement) || root.hasAttribute(KEYBOARD_OVERLAID_ATTRIBUTE);
+
+      if (isFieldActive || measureSafeAreaTop() <= 0) {
+        return;
+      }
+
+      if (window.innerHeight + 1 >= measureLvh()) {
+        return;
+      }
+
+      cancelAnimationFrame(nudgeFrame);
+      root.setAttribute(NUDGE_ATTRIBUTE, "");
+      // WARN: Forced layout commits the `100dvh` root height before the next frame restores `100vh`, so WebKit sees a real height growth instead of coalescing both writes.
+      void root.offsetHeight;
+      nudgeFrame = requestAnimationFrame(() => {
+        root.removeAttribute(NUDGE_ATTRIBUTE);
+      });
+    }
+
     function onPointerDownResume() {
       window.removeEventListener("pointerdown", onPointerDownResume, true);
       correct();
+      nudgeStandaloneViewport();
     }
 
     function onVisibilityChange() {
@@ -270,9 +265,7 @@ export function VisualViewportSync() {
         return;
       }
 
-      // WARN: On coarse pointer devices, iOS dismisses the software keyboard when the app is backgrounded.
-      // If WebKit preserved zombie focus on an input, blurring it ensures DOM focus matches physical reality.
-      // We only clear zombie focus when resuming from background, and never when the keyboard is physically open.
+      // WARN: On coarse pointer devices, iOS dismisses the software keyboard when backgrounded, so zombie focus must be blurred only on resume from background when the keyboard is no longer open.
       if (isFromBackground && hasVirtualKeyboard && isEditableElement(document.activeElement)) {
         const isKeyboardOpen =
           restingHeight - (viewport as VisualViewport).height > MIN_KEYBOARD_HEIGHT;
@@ -286,6 +279,8 @@ export function VisualViewportSync() {
       resumeTimers = [];
 
       correct();
+      nudgeStandaloneViewport();
+      resumeTimers.push(setTimeout(nudgeStandaloneViewport, A_SECOND / 2));
       RESUME_STAGGER_DELAYS.forEach((delay) => {
         resumeTimers.push(setTimeout(correct, delay));
       });

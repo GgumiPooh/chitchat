@@ -132,7 +132,7 @@ export function PinLockGate({
     return (
       <div
         className={cn(
-          "flex min-h-[var(--viewport-height,100dvh)] w-full items-center justify-center bg-canvas",
+          "flex min-h-(--shell-min-height) w-full items-center justify-center bg-canvas",
           className,
         )}
       >
@@ -181,7 +181,7 @@ export function PinLockGate({
   return (
     <div
       className={cn(
-        "flex min-h-dvh w-full flex-col items-center justify-center bg-canvas px-6 py-10",
+        "flex min-h-(--shell-min-height) w-full flex-col items-center justify-center bg-canvas px-6 py-10",
         className,
       )}
     >

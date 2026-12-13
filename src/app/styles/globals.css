@@ -26,6 +26,14 @@
     @apply wrap-break-word break-keep;
   }
 
+  /* INFO: DESIGN.md § 3.4. Scoped to installed PWAs so browser tabs keep document height natural, while `black-translucent` standalone launches reach `100vh` on frame 0 and trigger iOS WebKit to expand past the status-bar-short initial WebView (WebKit Bug #254868). */
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html,
+    body {
+      min-height: var(--shell-min-height);
+    }
+  }
+
   button:not(:disabled):hover,
   [role="button"]:not(:disabled):hover {
     @apply cursor-pointer;
