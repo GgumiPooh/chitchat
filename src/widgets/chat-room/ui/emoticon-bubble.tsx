@@ -68,24 +68,36 @@ export function EmoticonBubble({
     hasAnimated ? "animated-image" : "still-image",
     emoticon.version,
   );
+  const hasPlayedArrivalRef = useRef(false);
+  const hasSettledArrivalRef = useRef(false);
   const { phase, frameRef, play } = useSyncedEmoticonPlayback({
     imageSrc: emoticonAssetUrl,
     audioSrc: effectiveHasAudio ? toEmoticonAssetUrl(emoticon.id, "audio", emoticon.version) : "",
     hasAnimated,
     hasAudio: effectiveHasAudio,
     isEnabled: !isDeleted,
-    startsHeld: awaitsArrivalSound && !isDeleted,
-    onSound: onArrivalSoundReady,
+    startsHeld: awaitsArrivalSound && !isDeleted && hasAnimated,
+    onSound: () => {
+      hasSettledArrivalRef.current = true;
+      onArrivalSoundReady?.();
+    },
   });
-
-  const hasPlayedArrivalRef = useRef(false);
 
   // INFO: § 13.6. The arrival's own playback — from here the room's timer is only for a row that never got this far.
   useEffect(() => {
-    if (awaitsArrivalSound && !isDeleted && !hasPlayedArrivalRef.current) {
-      hasPlayedArrivalRef.current = true;
-      void play();
+    if (!awaitsArrivalSound || isDeleted || hasPlayedArrivalRef.current) {
+      return;
     }
+
+    hasPlayedArrivalRef.current = true;
+    void play();
+
+    return () => {
+      // WARN: REQUIREMENTS.md § 13.6. An aborted pre-settle run (Strict Mode remount or prop refresh) must clear the latch so the next commit retries instead of stranding the bubble in `held`.
+      if (!hasSettledArrivalRef.current) {
+        hasPlayedArrivalRef.current = false;
+      }
+    };
   }, [awaitsArrivalSound, isDeleted, play]);
 
   // INFO: § 13. Once a frame of its own is up, a viewport re-entry restarts it the way the keyed `PreloadImage` below restarts the network one — silently.

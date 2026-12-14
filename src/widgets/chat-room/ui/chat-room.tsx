@@ -1082,13 +1082,16 @@ export function ChatRoom({
   });
   const packTypes = useMemo(() => new Map(packs.map((p) => [p.id, p.type])), [packs]);
   const packNames = useMemo(() => new Map(packs.map((p) => [p.id, p.name])), [packs]);
-  const hiddenPackIds = useMemo(
-    () => new Set(packs.filter((p) => p.hideInOffice).map((p) => p.id)),
-    [packs],
-  );
+  const hiddenPackIds = useMemo(() => {
+    if (!isOfficeMode) {
+      return new Set<EmoticonPackId>();
+    }
+
+    return new Set(packs.filter((p) => p.hideInOffice).map((p) => p.id));
+  }, [isOfficeMode, packs]);
   const isPackHidden = useCallback(
-    (packId: EmoticonPackId) => hiddenPackIds.has(packId),
-    [hiddenPackIds],
+    (packId: EmoticonPackId) => isOfficeMode && hiddenPackIds.has(packId),
+    [isOfficeMode, hiddenPackIds],
   );
   // INFO: REQUIREMENTS.md § 8.3. A cache read, never a subscription — this answers the row estimate below, which runs for rows that are nowhere near the DOM.
   const readPreview: PreviewReader = useCallback(
@@ -1326,16 +1329,13 @@ export function ChatRoom({
             : null);
 
         // INFO: § 13.6. An emoticon's own sound is the arrival's sound; the 전송음 covers the message that has none.
-        // INFO: REQUIREMENTS.md § 12. Office Mode silences all emoticon audio.
-        const isEmoticonBlocked = Boolean(
-          isOfficeMode || (emoticon?.packId && isPackHidden(emoticon.packId)),
-        );
-        if (emoticon?.hasAudio && !isEmoticonBlocked) {
+        // INFO: REQUIREMENTS.md § 12. Office Mode silences all emoticon audio regardless of pack.
+        if (emoticon?.hasAudio && !isOfficeMode) {
           // WARN: § 8.6.1. The hold needs the arriving row to actually mount and report back, and only the live edge guarantees that — a reader scrolled up has it outside the virtualizer's range even with no newer page to fetch, and the sound would then wait out the whole cap instead of announcing the arrival.
           if (isAtBottom && !hasNewer) {
             announceArrivalSound(message.id, emoticon);
           } else {
-            playEmoticonSound(emoticon, isPackHidden);
+            playEmoticonSound(emoticon);
           }
         } else {
           playMessageSound("received");
@@ -1352,6 +1352,7 @@ export function ChatRoom({
       transferArrivalSound,
       hasNewer,
       isAtBottom,
+      isOfficeMode,
     ],
   );
 
@@ -3119,19 +3120,14 @@ export function ChatRoom({
    * WARN: Only where the row certainly mounts, which is the live edge; anywhere else the sound plays alone, as the arrival's does.
    */
   function soundSend(clientMsgId: Nullable<string>, emoticon: Maybe<EmoticonSound>): boolean {
-    if (
-      !clientMsgId ||
-      !emoticon?.hasAudio ||
-      isOfficeMode ||
-      Boolean(emoticon.packId && isPackHidden(emoticon.packId))
-    ) {
+    if (!clientMsgId || !emoticon?.hasAudio || isOfficeMode) {
       return false;
     }
 
     if (isAtBottom && !hasNewer) {
       announceArrivalSound(clientMsgId, emoticon);
     } else {
-      playEmoticonSound(emoticon, isPackHidden);
+      playEmoticonSound(emoticon);
     }
 
     return true;

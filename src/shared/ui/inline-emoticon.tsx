@@ -79,6 +79,8 @@ export function InlineEmoticon({
   const effectiveHasAudio = isAudioBlocked ? false : hasAudio;
   const { ref, replayToken } = useViewportReplay();
   const emoticonAssetUrl = toEmoticonAssetUrl(itemId, "animated-image", version);
+  const hasPlayedArrivalRef = useRef(false);
+  const hasSettledArrivalRef = useRef(false);
   const { phase, frameRef, play } = useSyncedEmoticonPlayback<HTMLSpanElement>({
     imageSrc: emoticonAssetUrl,
     audioSrc: effectiveHasAudio ? toEmoticonAssetUrl(itemId, "audio", version) : "",
@@ -87,16 +89,26 @@ export function InlineEmoticon({
     frameClassName: cn("object-center", imgClassName),
     isEnabled: isTappable || awaitsArrivalSound,
     startsHeld: awaitsArrivalSound,
-    onSound: onArrivalSoundReady,
+    onSound: () => {
+      hasSettledArrivalRef.current = true;
+      onArrivalSoundReady?.();
+    },
   });
 
-  const hasPlayedArrivalRef = useRef(false);
-
   useEffect(() => {
-    if (awaitsArrivalSound && !hasPlayedArrivalRef.current) {
-      hasPlayedArrivalRef.current = true;
-      void play();
+    if (!awaitsArrivalSound || hasPlayedArrivalRef.current) {
+      return;
     }
+
+    hasPlayedArrivalRef.current = true;
+    void play();
+
+    return () => {
+      // WARN: REQUIREMENTS.md § 13.6. An aborted pre-settle run (Strict Mode remount or prop refresh) must clear the latch so the next commit retries instead of stranding the bubble in `held`.
+      if (!hasSettledArrivalRef.current) {
+        hasPlayedArrivalRef.current = false;
+      }
+    };
   }, [awaitsArrivalSound, play]);
 
   useEffect(() => {

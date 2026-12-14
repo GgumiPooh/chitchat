@@ -10,20 +10,13 @@ export type EmoticonSound = Pick<Emoticon, "id" | "version" | "hasAudio"> & {
  * REQUIREMENTS.md § 13.6. The sound of an emoticon that carries one, on the
  * shared player — a second emoticon cuts the first off rather than overlapping it.
  */
-export function playEmoticonSound(
-  emoticon: Maybe<EmoticonSound>,
-  isPackHidden?: (packId: EmoticonPackId) => boolean,
-): void {
+export function playEmoticonSound(emoticon: Maybe<EmoticonSound>): void {
   if (!emoticon?.hasAudio) {
     return;
   }
 
   // INFO: REQUIREMENTS.md § 12. Office Mode silences all emoticon audio across the app.
   if (getIsOfficeMode()) {
-    return;
-  }
-
-  if (emoticon.packId && isPackHidden?.(emoticon.packId)) {
     return;
   }
 

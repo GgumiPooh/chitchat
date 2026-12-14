@@ -24,13 +24,14 @@ import { playEmoticonSound, type EmoticonSound } from "./play-emoticon-sound";
  */
 export function useArrivalEmoticonSound() {
   const [pendingId, setPendingId] = useState<Nullable<string>>(null);
-  const pendingRef = useRef<Nullable<{ emoticon: EmoticonSound; id: string }>>(null);
+  const pendingRef =
+    useRef<Nullable<{ emoticon: EmoticonSound; ids: Set<string>; id: string }>>(null);
   const timerRef = useRef<Nullable<ReturnType<typeof setTimeout>>>(null);
 
   const settle = useCallback((id: string, { sounds = false } = {}) => {
     const pending = pendingRef.current;
 
-    if (!pending || pending.id !== id) {
+    if (!pending || !pending.ids.has(id)) {
       return;
     }
 
@@ -55,11 +56,12 @@ export function useArrivalEmoticonSound() {
   const transfer = useCallback((fromId: string, toId: string) => {
     const pending = pendingRef.current;
 
-    if (!pending || pending.id !== fromId) {
+    if (!pending || !pending.ids.has(fromId)) {
       return;
     }
 
     pending.id = toId;
+    pending.ids.add(toId);
     setPendingId(toId);
   }, []);
 
@@ -75,7 +77,7 @@ export function useArrivalEmoticonSound() {
         settle(pendingRef.current.id, { sounds: true });
       }
 
-      pendingRef.current = { id, emoticon };
+      pendingRef.current = { id, ids: new Set([id]), emoticon };
       setPendingId(id);
       timerRef.current = setTimeout(
         () => settle(pendingRef.current?.id ?? id, { sounds: true }),

@@ -107,7 +107,7 @@ export function unlockSound(): void {
 export function getSoundLatency(): number {
   const audio = getContext();
 
-  return (audio.baseLatency + (audio.outputLatency ?? 0)) * A_SECOND;
+  return ((audio.baseLatency ?? 0) + (audio.outputLatency ?? 0)) * A_SECOND;
 }
 
 /**
@@ -161,10 +161,14 @@ export function useSoundUnlock(): void {
     const options = { capture: true } as const;
 
     document.addEventListener("pointerdown", unlockSound, options);
+    document.addEventListener("touchend", unlockSound, options);
+    document.addEventListener("click", unlockSound, options);
     document.addEventListener("keydown", unlockSound, options);
 
     return () => {
       document.removeEventListener("pointerdown", unlockSound, options);
+      document.removeEventListener("touchend", unlockSound, options);
+      document.removeEventListener("click", unlockSound, options);
       document.removeEventListener("keydown", unlockSound, options);
     };
   }, []);
@@ -178,6 +182,10 @@ function start(
   delayMs: number,
 ): void {
   stopPlaying();
+
+  if (audio.state !== "running") {
+    void audio.resume().catch(() => undefined);
+  }
 
   const source = audio.createBufferSource();
 

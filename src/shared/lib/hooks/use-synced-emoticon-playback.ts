@@ -102,6 +102,7 @@ export function useSyncedEmoticonPlayback<T extends HTMLElement = HTMLDivElement
           playSound(audioSrc);
         }
         onSoundRef.current?.();
+        setPhase("idle");
 
         return;
       }
