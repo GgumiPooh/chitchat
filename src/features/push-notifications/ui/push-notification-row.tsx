@@ -34,7 +34,8 @@ export function PushNotificationRow({ className }: PushNotificationRowProps) {
         <Switch
           checked={status === "on"}
           disabled={isBusy || !isActionable}
-          haptic
+          // WARN: REQUIREMENTS.md § 16.1. Turning notifications on calls `Notification.requestPermission()`, which WebKit gates on direct transient user activation — omit `HapticTap`'s `<input switch>` overlay while `off` so the tap reaches `<button>` natively without synthetic `click()` forwarding.
+          haptic={status === "on"}
           isOfflineGated
           aria-label="알림 받기"
           onCheckedChange={toggle}

@@ -55,7 +55,11 @@ const CACHE_PREFIX = "jandh-v";
 // WARN: Read off this script's own URL, which is the only place the build exists here — `sw.js` is served raw so its bytes cannot carry it (`push-registration.ts` hangs it on the query instead). Dev registers `?nocache=1` and lands on the `0` below, which is stable, and correct, since caching is off there anyway.
 const CACHE_VERSION = new URL(self.location.href).searchParams.get("v") ?? "0";
 
-const CACHE_NAME = `${CACHE_PREFIX}3-${CACHE_VERSION}`;
+const CACHE_NAME = `${CACHE_PREFIX}4-${CACHE_VERSION}`;
+
+// INFO: REQUIREMENTS.md § 16. Bounded concurrency and timeout keep mobile install from saturating connections or stalling activation (which blocks push registration with `InvalidStateError`).
+const PRECACHE_CONCURRENCY = 6;
+const PRECACHE_BUDGET_MS = 12_000;
 
 // INFO: REQUIREMENTS.md § 16. Content-hashed build output — a changed file gets a new URL, so a hit can never be the previous deploy's bytes. This is what makes caching safe here at all.
 // WARN: `/icons/` is deliberately absent. `pnpm icons` regenerates `icon-192.png` and the splash set **in place**, under fixed names, so a cache-first entry would serve the old artwork on every installed client until `CACHE_NAME` moved — and nothing ties the two together.
@@ -114,9 +118,23 @@ async function precache() {
     );
 
     const assets = await readPrecacheManifest();
+    const deadline = Date.now() + PRECACHE_BUDGET_MS;
 
-    // INFO: Hashed URLs, so a plain add lets the HTTP cache answer instead of re-downloading megabytes the page being installed from has already fetched.
-    await Promise.all(assets.map((url) => addToCache(cache, url)));
+    // INFO: Hashed URLs, so a plain add lets the HTTP cache answer instead of re-downloading megabytes the page being installed from has already fetched. Batched and time-bounded so a slow network lets activation complete and leaves remaining chunks to `serveImmutable`.
+    for (let index = 0; index < assets.length; index += PRECACHE_CONCURRENCY) {
+      const remaining = deadline - Date.now();
+
+      if (remaining <= 0) {
+        break;
+      }
+
+      const batch = assets.slice(index, index + PRECACHE_CONCURRENCY);
+
+      await Promise.race([
+        Promise.all(batch.map((url) => addToCache(cache, url))),
+        new Promise((resolve) => setTimeout(resolve, remaining)),
+      ]);
+    }
   } catch {
     // INFO: A miss here costs the offline fallback and nothing else; push must still activate.
   }

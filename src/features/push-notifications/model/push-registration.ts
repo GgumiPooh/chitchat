@@ -34,6 +34,9 @@ const DEFAULT_PREVIEW_ENABLED = false;
 // INFO: REQUIREMENTS.md § 16.1. WebKit's silent-push window, and the minimum age it lets a persistent notification be closed at (bug 309940) — a younger banner is the platform's, not ours to clear.
 const BANNER_SETTLE_WINDOW = 30 * A_SECOND;
 
+// INFO: REQUIREMENTS.md § 16.1. Upper bound for waiting on `sw.js` activation during push setup so a broken worker state cannot leave the toggle busy indefinitely.
+const WORKER_ACTIVATION_TIMEOUT = 15 * A_SECOND;
+
 /**
  * REQUIREMENTS.md § 16.1. iOS exposes `PushManager` only to a home-screen PWA, so
  * a Safari tab lands on `unsupported` here without any user-agent sniffing.
@@ -64,7 +67,7 @@ export async function syncPushSubscription(): Promise<PushState> {
   }
 
   const subscription = await safelyGetAsync(async () => {
-    const registration = await registerPushWorker();
+    const registration = await getActivePushRegistration();
 
     return registration.pushManager.getSubscription();
   });
@@ -135,16 +138,13 @@ export async function subscribeToPush(): Promise<PushState> {
   const permission = await Notification.requestPermission();
 
   if (permission !== "granted") {
-    return offState(permission === "denied" ? "blocked" : "off");
+    // INFO: REQUIREMENTS.md § 16.1. WebKit resolves `"denied"` without prompting (leaving `Notification.permission === "default"`) when transient activation is missing, so only report `blocked` when the OS permission is actually denied.
+    return offState(Notification.permission === "denied" ? "blocked" : "off");
   }
 
-  const registration = await registerPushWorker();
-  const subscription = await registration.pushManager.subscribe({
-    // WARN: Required. A subscription without it is rejected outright, and it is the promise the § 16.1. worker keeps by showing a banner whenever no window is visible.
-    userVisibleOnly: true,
-    applicationServerKey: toApplicationServerKey(VAPID_PUBLIC_KEY),
-  });
-
+  const registration = await getActivePushRegistration();
+  const applicationServerKey = toApplicationServerKey(VAPID_PUBLIC_KEY);
+  const subscription = await ensurePushSubscription(registration, applicationServerKey);
   const saved = await saveSubscription(toSubscriptionInput(subscription));
 
   let soundEnabled = saved.soundEnabled;
@@ -171,7 +171,7 @@ export async function subscribeToPush(): Promise<PushState> {
 }
 
 export async function unsubscribeFromPush(): Promise<PushState> {
-  const registration = await registerPushWorker();
+  const registration = await getActivePushRegistration();
   const subscription = await registration.pushManager.getSubscription();
 
   if (subscription) {
@@ -191,7 +191,7 @@ export async function unsubscribeFromPush(): Promise<PushState> {
  * would silence — or fail to silence — whichever device the page was opened on last.
  */
 export async function setPushSoundEnabled(soundEnabled: boolean): Promise<void> {
-  const registration = await registerPushWorker();
+  const registration = await getActivePushRegistration();
   const subscription = await registration.pushManager.getSubscription();
 
   if (!subscription) {
@@ -205,7 +205,7 @@ export async function setPushSoundEnabled(soundEnabled: boolean): Promise<void> 
  * Stores 알림 내용 표시 for this installation (`REQUIREMENTS.md § 16.1.`).
  */
 export async function setPushPreviewEnabled(previewEnabled: boolean): Promise<void> {
-  const registration = await registerPushWorker();
+  const registration = await getActivePushRegistration();
   const subscription = await registration.pushManager.getSubscription();
 
   if (!subscription) {
@@ -213,6 +213,134 @@ export async function setPushPreviewEnabled(previewEnabled: boolean): Promise<vo
   }
 
   await updateSubscriptionPreview(subscription.endpoint, previewEnabled);
+}
+
+async function ensurePushSubscription(
+  registration: ServiceWorkerRegistration,
+  applicationServerKey: Uint8Array<ArrayBuffer>,
+): Promise<PushSubscription> {
+  const existing = await registration.pushManager.getSubscription();
+
+  if (existing) {
+    if (
+      hasMatchingApplicationServerKey(existing, applicationServerKey) &&
+      hasValidSubscriptionKeys(existing)
+    ) {
+      return existing;
+    }
+
+    // INFO: REQUIREMENTS.md § 16.1. Subscribing while an incompatible or key-less subscription exists throws `InvalidStateError` on WebKit, so retire it first.
+    await existing.unsubscribe().catch(() => undefined);
+  }
+
+  try {
+    return await registration.pushManager.subscribe({
+      // WARN: Required. A subscription without it is rejected outright, and it is the promise the § 16.1. worker keeps by showing a banner whenever no window is visible.
+      userVisibleOnly: true,
+      applicationServerKey,
+    });
+  } catch (error) {
+    const isInvalidState =
+      (error instanceof DOMException || error instanceof Error) &&
+      error.name === "InvalidStateError";
+
+    if (!isInvalidState) {
+      throw error;
+    }
+
+    const stale = await registration.pushManager.getSubscription().catch(() => null);
+
+    if (stale) {
+      await stale.unsubscribe().catch(() => undefined);
+    }
+
+    return registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey,
+    });
+  }
+}
+
+function hasMatchingApplicationServerKey(
+  subscription: PushSubscription,
+  expected: Uint8Array<ArrayBuffer>,
+): boolean {
+  const current = subscription.options?.applicationServerKey;
+
+  if (!current) {
+    return true;
+  }
+
+  const currentBytes = new Uint8Array(current);
+
+  return (
+    currentBytes.length === expected.length &&
+    currentBytes.every((byte, index) => byte === expected[index])
+  );
+}
+
+function hasValidSubscriptionKeys(subscription: PushSubscription): boolean {
+  const input = toSubscriptionInput(subscription);
+
+  return input.endpoint !== "" && input.p256dh !== "" && input.auth !== "";
+}
+
+// WARN: REQUIREMENTS.md § 16.1. `serviceWorker.register()` resolves while the worker is still `installing`, and WebKit rejects `pushManager.subscribe()` with `InvalidStateError` until an activated worker exists.
+async function getActivePushRegistration(): Promise<ServiceWorkerRegistration> {
+  const registration = await registerPushWorker();
+
+  if (registration.active?.state === "activated") {
+    return registration;
+  }
+
+  return waitForActiveWorker(registration);
+}
+
+function waitForActiveWorker(
+  registration: ServiceWorkerRegistration,
+): Promise<ServiceWorkerRegistration> {
+  const pendingWorker = registration.active ?? registration.waiting ?? registration.installing;
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+
+    const finish = (callback: () => void) => {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      clearTimeout(timer);
+      pendingWorker?.removeEventListener("statechange", handleStateChange);
+      callback();
+    };
+
+    const handleStateChange = () => {
+      if (registration.active?.state === "activated") {
+        finish(() => resolve(registration));
+
+        return;
+      }
+
+      if (pendingWorker?.state === "redundant") {
+        finish(() => reject(new Error("service worker became redundant before activating")));
+      }
+    };
+
+    const timer = setTimeout(() => {
+      finish(() => reject(new Error("timed out waiting for service worker activation")));
+    }, WORKER_ACTIVATION_TIMEOUT);
+
+    pendingWorker?.addEventListener("statechange", handleStateChange);
+
+    void navigator.serviceWorker.ready.then(
+      (readyRegistration) => finish(() => resolve(readyRegistration)),
+      (error: unknown) => finish(() => reject(error)),
+    );
+
+    // INFO: Guard against the worker transitioning to `activated` or `redundant` between `register()` and attaching the listener above.
+    handleStateChange();
+  });
 }
 
 /**

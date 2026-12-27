@@ -11,11 +11,14 @@ const ASSET_DIRS = ["chunks", "media"];
 
 const ASSET_PREFIX = "/_next/static";
 
+// INFO: REQUIREMENTS.md § 16.2. Offline mirrors are read-only, so upload/cutout WASM encoders (`ort-wasm-*.wasm`, `avif_enc.*.wasm`, ~26 MB) are never needed offline and stay on-demand via `serveImmutable` instead of bloating SW install.
+const EXCLUDED_EXTENSIONS = [".wasm"];
+
 /**
  * Every file under `.next/static/{chunks,media}` as a URL the service worker can
  * precache (REQUIREMENTS.md § 16.).
  *
- * WARN: The whole of both directories, never the subset a prerendered document names. A chunk reached through `import()` after mount appears in no HTML, so an HTML-scraped list boots the mirror and then fails at the first lazy boundary — offline, where nothing reports it.
+ * WARN: The whole of both directories minus `EXCLUDED_EXTENSIONS`, never the subset a prerendered document names. A chunk reached through `import()` after mount appears in no HTML, so an HTML-scraped list boots the mirror and then fails at the first lazy boundary — offline, where nothing reports it.
  */
 async function collectAssetUrls(): Promise<string[]> {
   const urls: string[] = [];
@@ -23,6 +26,9 @@ async function collectAssetUrls(): Promise<string[]> {
   for (const dir of ASSET_DIRS) {
     for (const entry of await readAssetDir(dir)) {
       if (!entry.isFile()) {
+        continue;
+      }
+      if (EXCLUDED_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) {
         continue;
       }
 

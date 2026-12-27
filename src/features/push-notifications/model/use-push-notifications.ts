@@ -91,7 +91,10 @@ export function usePushNotifications(): PushNotificationsValue {
           toast.error(FAILED_ON_MESSAGE);
         }
       })
-      .catch(() => toast.error(isOn ? FAILED_ON_MESSAGE : FAILED_OFF_MESSAGE))
+      .catch((error: unknown) => {
+        console.error("[push] toggle failed:", error);
+        toast.error(isOn ? FAILED_ON_MESSAGE : FAILED_OFF_MESSAGE);
+      })
       .finally(() => {
         if (isLatestRequest(requestId)) {
           setIsBusy(false);
