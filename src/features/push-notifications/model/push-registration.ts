@@ -142,8 +142,15 @@ function readShownAt(notification: Notification): number {
     : Number.POSITIVE_INFINITY;
 }
 
+let lastPushDiagnostic: Optional<string>;
+
+export function getLastPushDiagnostic(): Optional<string> {
+  return lastPushDiagnostic;
+}
+
 /** WARN: Must be called from inside a user gesture — every browser drops a permission prompt that is not. */
 export async function subscribeToPush(): Promise<PushState> {
+  lastPushDiagnostic = undefined;
   const startedAt = Date.now();
   const permissionBefore = typeof Notification !== "undefined" ? Notification.permission : "absent";
   let step = "permission";
@@ -159,14 +166,12 @@ export async function subscribeToPush(): Promise<PushState> {
       // INFO: REQUIREMENTS.md § 16.1. WebKit resolves `"denied"` without prompting (leaving `Notification.permission === "default"`) when transient activation is missing, so only report `blocked` when the OS permission is actually denied.
       const nextStatus = Notification.permission === "denied" ? "blocked" : "off";
 
-      reportPushDiagnostic(
-        buildPushDiagnostic({
-          step,
-          startedAt,
-          permissionBefore,
-          requestResult,
-        }),
-      );
+      recordPushDiagnostic({
+        step,
+        startedAt,
+        permissionBefore,
+        requestResult,
+      });
 
       return offState(nextStatus);
     }
@@ -207,19 +212,39 @@ export async function subscribeToPush(): Promise<PushState> {
       previewEnabled,
     };
   } catch (error) {
-    reportPushDiagnostic(
-      buildPushDiagnostic({
-        step,
-        startedAt,
-        permissionBefore,
-        requestResult,
-        registration,
-        hasExistingSubscription,
-        error,
-      }),
-    );
+    recordPushDiagnostic({
+      step,
+      startedAt,
+      permissionBefore,
+      requestResult,
+      registration,
+      hasExistingSubscription,
+      error,
+    });
 
     throw error;
+  }
+}
+
+function recordPushDiagnostic(params: {
+  step: string;
+  startedAt: number;
+  permissionBefore: string;
+  requestResult?: string;
+  registration?: ServiceWorkerRegistration;
+  hasExistingSubscription?: boolean;
+  error?: unknown;
+}): void {
+  try {
+    const payload = buildPushDiagnostic(params);
+    const errPart = payload.errorName
+      ? `${payload.errorName}: ${payload.errorMessage ?? ""}`
+      : `req=${payload.requestResult ?? "none"}`;
+
+    lastPushDiagnostic = `${payload.step} | ${errPart} | perm=${payload.permissionBefore}->${payload.permissionAfter} | ${payload.swState}`;
+    reportPushDiagnostic(payload);
+  } catch {
+    lastPushDiagnostic = `${params.step} | diag-failed`;
   }
 }
 
@@ -246,13 +271,13 @@ function buildPushDiagnostic({
     : "no-registration";
   const errorName =
     error instanceof DOMException || error instanceof Error
-      ? error.name
+      ? String(error.name ?? "Error").slice(0, 128)
       : error !== undefined
         ? typeof error
         : undefined;
   const errorMessage =
     error instanceof DOMException || error instanceof Error
-      ? error.message.slice(0, 500)
+      ? String(error.message ?? "").slice(0, 500)
       : error !== undefined
         ? String(error).slice(0, 500)
         : undefined;
@@ -275,7 +300,7 @@ function buildPushDiagnostic({
     hasExistingSubscription,
     vapidLength: VAPID_PUBLIC_KEY.length,
     isDormant: isDormant(),
-    elapsedMs: Math.min(Math.max(Date.now() - startedAt, 0), 2 * A_MINUTE),
+    elapsedMs: Math.min(Math.max(Math.round(Date.now() - startedAt), 0), 2 * A_MINUTE),
   };
 }
 

@@ -26,8 +26,8 @@ export function reportPushDiagnostic(payload: PushDiagnosticPayload): void {
 
   void fetch(PUSH_DIAGNOSTIC_PATH, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
-    keepalive: true,
   }).catch(() => undefined);
 }

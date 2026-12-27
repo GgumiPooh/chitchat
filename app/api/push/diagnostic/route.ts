@@ -28,28 +28,45 @@ const diagnosticSchema = z.object({
 });
 
 /** Records client-side Web Push subscribe failures in server logs for iOS PWA diagnostics (never stores secrets or endpoints). */
-export const POST = withEncryptedRoute(async (request: Request) => {
-  const context = await getSessionContext();
+export const POST = withEncryptedRoute(
+  async (request: Request) => {
+    const ua = request.headers.get("user-agent") ?? "";
+    const context = await getSessionContext();
 
-  if (!context) {
-    return apiError("unauthorized");
-  }
+    if (!context) {
+      console.warn("[push-diagnostic:unauth]", JSON.stringify({ ua }));
 
-  const body = diagnosticSchema.safeParse(await request.json().catch(() => null));
+      return apiError("unauthorized");
+    }
 
-  if (!body.success) {
-    return apiError("invalid_request");
-  }
+    const body = diagnosticSchema.safeParse(await request.json().catch(() => null));
 
-  console.warn(
-    "[push-diagnostic]",
-    JSON.stringify({
-      userId: context.user.id,
-      sessionId: context.session.id,
-      ua: request.headers.get("user-agent") ?? "",
-      ...body.data,
-    }),
-  );
+    if (!body.success) {
+      console.warn(
+        "[push-diagnostic:invalid]",
+        JSON.stringify({
+          userId: context.user.id,
+          sessionId: context.session.id,
+          ua,
+          issues: body.error.issues.map((issue) => `${issue.path.join(".")}:${issue.code}`),
+        }),
+      );
 
-  return new NextResponse(null, { status: 204 });
-});
+      return apiError("invalid_request");
+    }
+
+    console.warn(
+      "[push-diagnostic]",
+      JSON.stringify({
+        userId: context.user.id,
+        sessionId: context.session.id,
+        ua,
+        ...body.data,
+      }),
+    );
+
+    return new NextResponse(null, { status: 204 });
+  },
+  // INFO: Plain `fetch` bypasses `request()`'s encryption/dormancy gate so failures inside `request()` itself still reach server logs.
+  { allowPlaintextFallback: true },
+);
