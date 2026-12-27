@@ -481,6 +481,7 @@ export const TYPING_TIMEOUT = 8 * A_SECOND;
 
 /** REQUIREMENTS.md § 16.1. Web Push — the subscription endpoint and the push-only service worker. */
 export const PUSH_SUBSCRIPTION_PATH = "/api/push/subscription";
+export const PUSH_DIAGNOSTIC_PATH = "/api/push/diagnostic";
 // INFO: REQUIREMENTS.md § 16.1. The last push state this installation settled on, kept in a cookie so the Settings rows render it server-side instead of waiting for the launch sync.
 export const PUSH_STATE_COOKIE_NAME = "push-state";
 // INFO: REQUIREMENTS.md § 16.1. Whether this installation has 알림 on, as the server last recorded it — set by the subscription route, never by a sync result, so a failed launch sync cannot close the self-heal.

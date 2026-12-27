@@ -6,8 +6,17 @@ import {
   SERVICE_WORKER_VERSION,
   VAPID_PUBLIC_KEY,
 } from "@/shared/config";
-import { A_SECOND, getIsOfficeMode, safelyGetAsync, safelyRunAsync } from "@/shared/lib";
+import {
+  A_MINUTE,
+  A_SECOND,
+  getIsOfficeMode,
+  isDormant,
+  safelyGetAsync,
+  safelyRunAsync,
+  type Optional,
+} from "@/shared/lib";
 import { deleteSubscription } from "../api/delete-subscription";
+import { reportPushDiagnostic } from "../api/report-push-diagnostic";
 import { saveSubscription } from "../api/save-subscription";
 import {
   updateSubscriptionPreview,
@@ -135,38 +144,138 @@ function readShownAt(notification: Notification): number {
 
 /** WARN: Must be called from inside a user gesture — every browser drops a permission prompt that is not. */
 export async function subscribeToPush(): Promise<PushState> {
-  const permission = await Notification.requestPermission();
+  const startedAt = Date.now();
+  const permissionBefore = typeof Notification !== "undefined" ? Notification.permission : "absent";
+  let step = "permission";
+  let requestResult: Optional<string>;
+  let registration: Optional<ServiceWorkerRegistration>;
+  let hasExistingSubscription: Optional<boolean>;
 
-  if (permission !== "granted") {
-    // INFO: REQUIREMENTS.md § 16.1. WebKit resolves `"denied"` without prompting (leaving `Notification.permission === "default"`) when transient activation is missing, so only report `blocked` when the OS permission is actually denied.
-    return offState(Notification.permission === "denied" ? "blocked" : "off");
-  }
+  try {
+    const permission = await Notification.requestPermission();
+    requestResult = permission;
 
-  const registration = await getActivePushRegistration();
-  const applicationServerKey = toApplicationServerKey(VAPID_PUBLIC_KEY);
-  const subscription = await ensurePushSubscription(registration, applicationServerKey);
-  const saved = await saveSubscription(toSubscriptionInput(subscription));
+    if (permission !== "granted") {
+      // INFO: REQUIREMENTS.md § 16.1. WebKit resolves `"denied"` without prompting (leaving `Notification.permission === "default"`) when transient activation is missing, so only report `blocked` when the OS permission is actually denied.
+      const nextStatus = Notification.permission === "denied" ? "blocked" : "off";
 
-  let soundEnabled = saved.soundEnabled;
-  let previewEnabled = saved.previewEnabled;
+      reportPushDiagnostic(
+        buildPushDiagnostic({
+          step,
+          startedAt,
+          permissionBefore,
+          requestResult,
+        }),
+      );
 
-  // INFO: REQUIREMENTS.md § 12. Subscribing to push under Office Mode strictly enforces mute and preview privacy.
-  if (getIsOfficeMode()) {
-    if (soundEnabled) {
-      await updateSubscriptionSound(subscription.endpoint, false);
-      soundEnabled = false;
+      return offState(nextStatus);
     }
-    if (previewEnabled) {
-      await updateSubscriptionPreview(subscription.endpoint, false);
-      previewEnabled = false;
-    }
-  }
 
-  // WARN: REQUIREMENTS.md § 16.1. The launch upsert preserves 알림 소리 and 알림 내용 표시, but 알림 off deletes the row and mints a new endpoint — so off-then-on lands on the column defaults, and this reports them rather than the values the deleted row held.
+    step = "sw_activate";
+    registration = await getActivePushRegistration();
+
+    step = "subscribe";
+    const applicationServerKey = toApplicationServerKey(VAPID_PUBLIC_KEY);
+    hasExistingSubscription = Boolean(
+      await registration.pushManager.getSubscription().catch(() => null),
+    );
+    const subscription = await ensurePushSubscription(registration, applicationServerKey);
+
+    step = "save";
+    const saved = await saveSubscription(toSubscriptionInput(subscription));
+
+    let soundEnabled = saved.soundEnabled;
+    let previewEnabled = saved.previewEnabled;
+
+    // INFO: REQUIREMENTS.md § 12. Subscribing to push under Office Mode strictly enforces mute and preview privacy.
+    if (getIsOfficeMode()) {
+      step = "office_mode";
+      if (soundEnabled) {
+        await updateSubscriptionSound(subscription.endpoint, false);
+        soundEnabled = false;
+      }
+      if (previewEnabled) {
+        await updateSubscriptionPreview(subscription.endpoint, false);
+        previewEnabled = false;
+      }
+    }
+
+    // WARN: REQUIREMENTS.md § 16.1. The launch upsert preserves 알림 소리 and 알림 내용 표시, but 알림 off deletes the row and mints a new endpoint — so off-then-on lands on the column defaults, and this reports them rather than the values the deleted row held.
+    return {
+      status: "on",
+      soundEnabled,
+      previewEnabled,
+    };
+  } catch (error) {
+    reportPushDiagnostic(
+      buildPushDiagnostic({
+        step,
+        startedAt,
+        permissionBefore,
+        requestResult,
+        registration,
+        hasExistingSubscription,
+        error,
+      }),
+    );
+
+    throw error;
+  }
+}
+
+function buildPushDiagnostic({
+  step,
+  startedAt,
+  permissionBefore,
+  requestResult,
+  registration,
+  hasExistingSubscription,
+  error,
+}: {
+  step: string;
+  startedAt: number;
+  permissionBefore: string;
+  requestResult?: string;
+  registration?: ServiceWorkerRegistration;
+  hasExistingSubscription?: boolean;
+  error?: unknown;
+}) {
+  const worker = registration?.active ?? registration?.waiting ?? registration?.installing;
+  const swState = registration
+    ? `a:${registration.active?.state ?? "none"},w:${registration.waiting?.state ?? "none"},i:${registration.installing?.state ?? "none"}`
+    : "no-registration";
+  const errorName =
+    error instanceof DOMException || error instanceof Error
+      ? error.name
+      : error !== undefined
+        ? typeof error
+        : undefined;
+  const errorMessage =
+    error instanceof DOMException || error instanceof Error
+      ? error.message.slice(0, 500)
+      : error !== undefined
+        ? String(error).slice(0, 500)
+        : undefined;
+
   return {
-    status: "on",
-    soundEnabled,
-    previewEnabled,
+    step,
+    errorName,
+    errorMessage,
+    permissionBefore,
+    permissionAfter: typeof Notification !== "undefined" ? Notification.permission : "absent",
+    requestResult,
+    swState,
+    swScriptUrl: worker?.scriptURL?.slice(0, 256),
+    hasController:
+      "serviceWorker" in navigator ? Boolean(navigator.serviceWorker.controller) : false,
+    standalone:
+      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      window.matchMedia("(display-mode: standalone)").matches,
+    hasWindowPushManager: "pushManager" in window,
+    hasExistingSubscription,
+    vapidLength: VAPID_PUBLIC_KEY.length,
+    isDormant: isDormant(),
+    elapsedMs: Math.min(Math.max(Date.now() - startedAt, 0), 2 * A_MINUTE),
   };
 }
 

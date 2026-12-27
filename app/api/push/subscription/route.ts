@@ -46,6 +46,15 @@ export const POST = withEncryptedRoute(async (request: Request) => {
   const body = subscriptionSchema.safeParse(await request.json().catch(() => null));
 
   if (!body.success) {
+    console.warn(
+      "[push-subscription] invalid_request",
+      JSON.stringify({
+        userId: context.user.id,
+        sessionId: context.session.id,
+        issues: body.error.issues.map((issue) => `${issue.path.join(".")}:${issue.code}`),
+      }),
+    );
+
     return apiError("invalid_request");
   }
 
