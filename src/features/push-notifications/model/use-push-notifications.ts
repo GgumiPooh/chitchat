@@ -3,7 +3,6 @@
 import { toast } from "@/shared/ui";
 import { useEffect, useRef, useState } from "react";
 import {
-  getLastPushDiagnostic,
   setPushPreviewEnabled,
   setPushSoundEnabled,
   subscribeToPush,
@@ -89,15 +88,12 @@ export function usePushNotifications(): PushNotificationsValue {
 
         // INFO: A refused permission prompt resolves rather than rejects, so the switch would otherwise just snap back unexplained. The `blocked` row description carries the recovery step, so the toast must not repeat it.
         if (isOn && next.status !== "on") {
-          // TODO: Remove temporary diagnostic toast description once iOS 27.2 push subscribe root cause is identified and resolved.
-          toast.error(FAILED_ON_MESSAGE, { description: getLastPushDiagnostic() });
+          toast.error(FAILED_ON_MESSAGE);
         }
       })
       .catch((error: unknown) => {
         console.error("[push] toggle failed:", error);
-        toast.error(isOn ? FAILED_ON_MESSAGE : FAILED_OFF_MESSAGE, {
-          description: isOn ? getLastPushDiagnostic() : undefined,
-        });
+        toast.error(isOn ? FAILED_ON_MESSAGE : FAILED_OFF_MESSAGE);
       })
       .finally(() => {
         if (isLatestRequest(requestId)) {

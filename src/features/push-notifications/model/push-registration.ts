@@ -6,17 +6,8 @@ import {
   SERVICE_WORKER_VERSION,
   VAPID_PUBLIC_KEY,
 } from "@/shared/config";
-import {
-  A_MINUTE,
-  A_SECOND,
-  getIsOfficeMode,
-  isDormant,
-  safelyGetAsync,
-  safelyRunAsync,
-  type Optional,
-} from "@/shared/lib";
+import { A_SECOND, getIsOfficeMode, safelyGetAsync, safelyRunAsync } from "@/shared/lib";
 import { deleteSubscription } from "../api/delete-subscription";
-import { reportPushDiagnostic } from "../api/report-push-diagnostic";
 import { saveSubscription } from "../api/save-subscription";
 import {
   updateSubscriptionPreview,
@@ -45,6 +36,9 @@ const BANNER_SETTLE_WINDOW = 30 * A_SECOND;
 
 // INFO: REQUIREMENTS.md § 16.1. Upper bound for waiting on `sw.js` activation during push setup so a broken worker state cannot leave the toggle busy indefinitely.
 const WORKER_ACTIVATION_TIMEOUT = 15 * A_SECOND;
+
+// INFO: REQUIREMENTS.md § 16.1. Short backoff before a single retry when `pushManager.subscribe()` rejects with a transient `AbortError` from the push service daemon.
+const SUBSCRIBE_ABORT_RETRY_DELAY = A_SECOND / 2;
 
 /**
  * REQUIREMENTS.md § 16.1. iOS exposes `PushManager` only to a home-screen PWA, so
@@ -142,165 +136,40 @@ function readShownAt(notification: Notification): number {
     : Number.POSITIVE_INFINITY;
 }
 
-let lastPushDiagnostic: Optional<string>;
-
-export function getLastPushDiagnostic(): Optional<string> {
-  return lastPushDiagnostic;
-}
-
 /** WARN: Must be called from inside a user gesture — every browser drops a permission prompt that is not. */
 export async function subscribeToPush(): Promise<PushState> {
-  lastPushDiagnostic = undefined;
-  const startedAt = Date.now();
-  const permissionBefore = typeof Notification !== "undefined" ? Notification.permission : "absent";
-  let step = "permission";
-  let requestResult: Optional<string>;
-  let registration: Optional<ServiceWorkerRegistration>;
-  let hasExistingSubscription: Optional<boolean>;
+  const permission = await Notification.requestPermission();
 
-  try {
-    const permission = await Notification.requestPermission();
-    requestResult = permission;
-
-    if (permission !== "granted") {
-      // INFO: REQUIREMENTS.md § 16.1. WebKit resolves `"denied"` without prompting (leaving `Notification.permission === "default"`) when transient activation is missing, so only report `blocked` when the OS permission is actually denied.
-      const nextStatus = Notification.permission === "denied" ? "blocked" : "off";
-
-      recordPushDiagnostic({
-        step,
-        startedAt,
-        permissionBefore,
-        requestResult,
-      });
-
-      return offState(nextStatus);
-    }
-
-    step = "sw_activate";
-    registration = await getActivePushRegistration();
-
-    step = "subscribe";
-    const applicationServerKey = toApplicationServerKey(VAPID_PUBLIC_KEY);
-    hasExistingSubscription = Boolean(
-      await registration.pushManager.getSubscription().catch(() => null),
-    );
-    const subscription = await ensurePushSubscription(registration, applicationServerKey);
-
-    step = "save";
-    const saved = await saveSubscription(toSubscriptionInput(subscription));
-
-    let soundEnabled = saved.soundEnabled;
-    let previewEnabled = saved.previewEnabled;
-
-    // INFO: REQUIREMENTS.md § 12. Subscribing to push under Office Mode strictly enforces mute and preview privacy.
-    if (getIsOfficeMode()) {
-      step = "office_mode";
-      if (soundEnabled) {
-        await updateSubscriptionSound(subscription.endpoint, false);
-        soundEnabled = false;
-      }
-      if (previewEnabled) {
-        await updateSubscriptionPreview(subscription.endpoint, false);
-        previewEnabled = false;
-      }
-    }
-
-    // WARN: REQUIREMENTS.md § 16.1. The launch upsert preserves 알림 소리 and 알림 내용 표시, but 알림 off deletes the row and mints a new endpoint — so off-then-on lands on the column defaults, and this reports them rather than the values the deleted row held.
-    return {
-      status: "on",
-      soundEnabled,
-      previewEnabled,
-    };
-  } catch (error) {
-    recordPushDiagnostic({
-      step,
-      startedAt,
-      permissionBefore,
-      requestResult,
-      registration,
-      hasExistingSubscription,
-      error,
-    });
-
-    throw error;
+  if (permission !== "granted") {
+    // INFO: REQUIREMENTS.md § 16.1. WebKit resolves `"denied"` without prompting (leaving `Notification.permission === "default"`) when transient activation is missing, so only report `blocked` when the OS permission is actually denied.
+    return offState(Notification.permission === "denied" ? "blocked" : "off");
   }
-}
 
-function recordPushDiagnostic(params: {
-  step: string;
-  startedAt: number;
-  permissionBefore: string;
-  requestResult?: string;
-  registration?: ServiceWorkerRegistration;
-  hasExistingSubscription?: boolean;
-  error?: unknown;
-}): void {
-  try {
-    const payload = buildPushDiagnostic(params);
-    const errPart = payload.errorName
-      ? `${payload.errorName}: ${payload.errorMessage ?? ""}`
-      : `req=${payload.requestResult ?? "none"}`;
+  const registration = await getActivePushRegistration();
+  const applicationServerKey = toApplicationServerKey(VAPID_PUBLIC_KEY);
+  const subscription = await ensurePushSubscription(registration, applicationServerKey);
+  const saved = await saveSubscription(toSubscriptionInput(subscription));
 
-    lastPushDiagnostic = `${payload.step} | ${errPart} | perm=${payload.permissionBefore}->${payload.permissionAfter} | ${payload.swState}`;
-    reportPushDiagnostic(payload);
-  } catch {
-    lastPushDiagnostic = `${params.step} | diag-failed`;
+  let soundEnabled = saved.soundEnabled;
+  let previewEnabled = saved.previewEnabled;
+
+  // INFO: REQUIREMENTS.md § 12. Subscribing to push under Office Mode strictly enforces mute and preview privacy.
+  if (getIsOfficeMode()) {
+    if (soundEnabled) {
+      await updateSubscriptionSound(subscription.endpoint, false);
+      soundEnabled = false;
+    }
+    if (previewEnabled) {
+      await updateSubscriptionPreview(subscription.endpoint, false);
+      previewEnabled = false;
+    }
   }
-}
 
-function buildPushDiagnostic({
-  step,
-  startedAt,
-  permissionBefore,
-  requestResult,
-  registration,
-  hasExistingSubscription,
-  error,
-}: {
-  step: string;
-  startedAt: number;
-  permissionBefore: string;
-  requestResult?: string;
-  registration?: ServiceWorkerRegistration;
-  hasExistingSubscription?: boolean;
-  error?: unknown;
-}) {
-  const worker = registration?.active ?? registration?.waiting ?? registration?.installing;
-  const swState = registration
-    ? `a:${registration.active?.state ?? "none"},w:${registration.waiting?.state ?? "none"},i:${registration.installing?.state ?? "none"}`
-    : "no-registration";
-  const errorName =
-    error instanceof DOMException || error instanceof Error
-      ? String(error.name ?? "Error").slice(0, 128)
-      : error !== undefined
-        ? typeof error
-        : undefined;
-  const errorMessage =
-    error instanceof DOMException || error instanceof Error
-      ? String(error.message ?? "").slice(0, 500)
-      : error !== undefined
-        ? String(error).slice(0, 500)
-        : undefined;
-
+  // WARN: REQUIREMENTS.md § 16.1. The launch upsert preserves 알림 소리 and 알림 내용 표시, but 알림 off deletes the row and mints a new endpoint — so off-then-on lands on the column defaults, and this reports them rather than the values the deleted row held.
   return {
-    step,
-    errorName,
-    errorMessage,
-    permissionBefore,
-    permissionAfter: typeof Notification !== "undefined" ? Notification.permission : "absent",
-    requestResult,
-    swState,
-    swScriptUrl: worker?.scriptURL?.slice(0, 256),
-    hasController:
-      "serviceWorker" in navigator ? Boolean(navigator.serviceWorker.controller) : false,
-    standalone:
-      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-      window.matchMedia("(display-mode: standalone)").matches,
-    hasWindowPushManager: "pushManager" in window,
-    hasExistingSubscription,
-    vapidLength: VAPID_PUBLIC_KEY.length,
-    isDormant: isDormant(),
-    elapsedMs: Math.min(Math.max(Math.round(Date.now() - startedAt), 0), 2 * A_MINUTE),
+    status: "on",
+    soundEnabled,
+    previewEnabled,
   };
 }
 
@@ -374,25 +243,40 @@ async function ensurePushSubscription(
       applicationServerKey,
     });
   } catch (error) {
-    const isInvalidState =
-      (error instanceof DOMException || error instanceof Error) &&
-      error.name === "InvalidStateError";
+    const errorName =
+      error instanceof DOMException || error instanceof Error ? error.name : undefined;
 
-    if (!isInvalidState) {
-      throw error;
+    if (errorName === "InvalidStateError") {
+      const stale = await registration.pushManager.getSubscription().catch(() => null);
+
+      if (stale) {
+        await stale.unsubscribe().catch(() => undefined);
+      }
+
+      return registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey,
+      });
     }
 
-    const stale = await registration.pushManager.getSubscription().catch(() => null);
+    if (errorName === "AbortError") {
+      // INFO: REQUIREMENTS.md § 16.1. Permission is already granted, so a single delayed retry safely recovers transient `webpushd`/APNs hiccups without needing fresh user activation.
+      await delay(SUBSCRIBE_ABORT_RETRY_DELAY);
 
-    if (stale) {
-      await stale.unsubscribe().catch(() => undefined);
+      return registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey,
+      });
     }
 
-    return registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey,
-    });
+    throw error;
   }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 function hasMatchingApplicationServerKey(
