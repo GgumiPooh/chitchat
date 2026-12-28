@@ -31,3 +31,4 @@ export { MediaPickerSheet, type MediaPickerSheetProps } from "./ui/media-picker-
 export { MediaTray, type MediaTrayProps } from "./ui/media-tray";
 export { VideoTrimmer, type VideoTrimmerProps } from "./ui/video-trimmer";
 export { VoiceRecorderBar, type VoiceRecorderBarProps } from "./ui/voice-recorder-bar";
+export type { VoiceConfirmAction } from "./ui/voice-review-bar";

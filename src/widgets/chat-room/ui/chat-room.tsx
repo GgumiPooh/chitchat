@@ -2386,10 +2386,11 @@ export function ChatRoom({
               className={composerTransition}
               style={{ transform: composerDragTransform }}
             >
-              {/* INFO: REQUIREMENTS.md § 9.3. Tops the composer stack while it is up, clearing the history by the same `xs` every other row in this position does (DESIGN.md § 6.6.). It replaces nothing — a recording is sent outright, so there is no tray for it to compete with. */}
+              {/* INFO: REQUIREMENTS.md § 9.3. Tops the composer stack while recording and reviewing, clearing the history by the same `xs` every other row in this position does (DESIGN.md § 6.6.). */}
               {!!isRecording && (
                 <VoiceRecorderBar
                   className="mx-md mt-xs mb-2xs"
+                  confirmAction="send"
                   onDone={sendVoice}
                   onClose={() => setIsRecording(false)}
                 />
@@ -2865,10 +2866,9 @@ export function ChatRoom({
   }
 
   /**
-   * INFO: REQUIREMENTS.md § 9.3. A recording is sent outright rather than staged
-   * into the tray. `useMediaSelection` holds one list that `toBubbles` splits by
-   * kind, so a staged recording would sit beside photos competing for a § 6. row it
-   * cannot share — and 완료 already reads as the commitment a tray exists to defer.
+   * INFO: REQUIREMENTS.md § 9.3. A recording is confirmed inside `VoiceReviewBar`
+   * rather than staged into `MediaTray`, because `useMediaSelection` holds one list
+   * that `toBubbles` splits by kind and a voice clip cannot share a § 6. row with photos.
    *
    * WARN: It goes through `sendMedia` rather than a path of its own. That is where
    * the § 9. upload, the per-bubble progress, the § 8.5. retry and the one delivery

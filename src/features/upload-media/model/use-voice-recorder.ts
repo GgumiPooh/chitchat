@@ -37,10 +37,12 @@ export type VoiceRecording = {
   peaks: number[];
 };
 
-export type VoiceRecorderState = "idle" | "requesting" | "recording";
+export type VoiceRecorderState = "idle" | "requesting" | "recording" | "finalizing";
 
 export type UseVoiceRecorderParams = {
   onDone: (recording: VoiceRecording) => void;
+  /** Fired when recording ends without a usable clip: explicit cancel, mis-tap under `MIN_VOICE_DURATION`, or microphone refusal. */
+  onCancel?: () => void;
 };
 
 type RecordingSession = {
@@ -67,7 +69,7 @@ const REFUSALS = {
  * is gated on a transient activation, and iOS additionally refuses to hand over an
  * input stream from a call stack no tap covers.
  */
-export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
+export function useVoiceRecorder({ onDone, onCancel }: UseVoiceRecorderParams) {
   const [state, setState] = useState<VoiceRecorderState>("idle");
   // INFO: Committed at whole seconds only. The sample loop runs every `VOICE_SAMPLE_INTERVAL`, and re-rendering to redraw a clock that changes once a second is the § 8.3. cost `useSendMessage` avoids the same way for upload progress.
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -80,7 +82,12 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
   const isAbandonedRef = useRef(false);
   // WARN: `sessionRef` cannot stand in for this — it is assigned only after the `await`, so the whole permission window reads as "nothing running" to a second `start`.
   const isRequestingRef = useRef(false);
+  // INFO: Distinguishes an explicit cancel from component unmount (including StrictMode's synthetic teardown), so unmount never invokes `onCancel`.
+  const isMountedRef = useRef(true);
+  // INFO: Guards the async `toMeasuredDurationMs` decode against a cancel, unmount, or immediate re-record landing before it resolves.
+  const sessionTokenRef = useRef(0);
   const onDoneRef = useRef(onDone);
+  const onCancelRef = useRef(onCancel);
 
   // INFO: REQUIREMENTS.md § 8.4.1. Recording is hands-off and `MAX_VOICE_DURATION` is twice the idle allowance, so without this the 절전 모드 overlay lands over a clip still being recorded and takes the stop control with it.
   useKeepAwake(state !== "idle");
@@ -89,6 +96,10 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
   useEffect(() => {
     onDoneRef.current = onDone;
   }, [onDone]);
+
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
 
   const release = useCallback(() => {
     const session = sessionRef.current;
@@ -102,9 +113,13 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
 
   // WARN: Releasing the tracks is not tidiness. A live `MediaStreamTrack` keeps the OS recording indicator up, and on iOS it holds the audio session away from everything else on the phone.
   useEffect(() => {
+    isMountedRef.current = true;
+
     return () => {
+      isMountedRef.current = false;
       // WARN: The unmount can land while the permission prompt is still up, and `release` has nothing to release then — the flag is what the pending request reads when it finally answers.
       isAbandonedRef.current = true;
+      sessionTokenRef.current += 1;
       release();
     };
   }, [release]);
@@ -123,8 +138,16 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
   const cancel = useCallback(() => {
     isCancelledRef.current = true;
     isAbandonedRef.current = true;
+    sessionTokenRef.current += 1;
     clearSampling(sessionRef.current);
-    sessionRef.current?.recorder.stop();
+
+    if (sessionRef.current) {
+      sessionRef.current.recorder.stop();
+      return;
+    }
+
+    setState("idle");
+    setLevels([]);
   }, []);
 
   const handleSample = useCallback(
@@ -132,7 +155,7 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
       setLevels((previous) => [...previous, amplitude].slice(-VOICE_LEVEL_WINDOW));
       setElapsedSeconds(Math.floor(elapsedMs / A_SECOND));
 
-      // INFO: REQUIREMENTS.md § 9.3. The cap stops the recording rather than discarding it — what was said is kept and staged, which is the opposite of losing two minutes to a limit nobody was watching.
+      // INFO: REQUIREMENTS.md § 9.3. The cap stops the recording rather than discarding it — what was said is kept for review, which is the opposite of losing two minutes to a limit nobody was watching.
       if (elapsedMs >= MAX_VOICE_DURATION) {
         toast.info(`최대 ${MAX_VOICE_DURATION / A_MINUTE}분까지 녹음할 수 있어요`);
         stop();
@@ -144,24 +167,42 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
   const handleFinish = useCallback(
     (chunks: Blob[], mime: string, amplitudes: number[], durationMs: number) => {
       const wasCancelled = isCancelledRef.current;
+      const token = sessionTokenRef.current;
 
       release();
-      setState("idle");
       setLevels([]);
 
       if (wasCancelled) {
+        setState("idle");
+        if (isMountedRef.current) {
+          onCancelRef.current?.();
+        }
+
         return;
       }
 
       // INFO: § 9.3. A press released immediately is a mis-tap and is dropped silently — a toast there scolds the user for a gesture they had already abandoned.
       if (chunks.length === 0 || durationMs < MIN_VOICE_DURATION) {
+        setState("idle");
+        if (isMountedRef.current) {
+          onCancelRef.current?.();
+        }
+
         return;
       }
+
+      // INFO: Held in `finalizing` until duration decode settles, so callers never mistake the async gap for a cancelled or refused recording.
+      setState("finalizing");
 
       const storedMime = toStoredVoiceMime(mime);
       const blob = new Blob(chunks, { type: storedMime });
 
       void toMeasuredDurationMs(blob).then((measuredMs) => {
+        if (!isMountedRef.current || token !== sessionTokenRef.current || isCancelledRef.current) {
+          return;
+        }
+
+        setState("idle");
         onDoneRef.current({
           // INFO: R2 keys carry no name and a voice row stores no `filename` (§ 9.3.), so this one never leaves the browser — it exists because `File` requires one and the § 9. upload reads `size` off it.
           file: new File([blob], "voice", { type: storedMime }),
@@ -193,6 +234,9 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
       return false;
     }
 
+    sessionTokenRef.current += 1;
+    // INFO: Silence any playing chat bubble or preview clip immediately before moving the page audio session to capture.
+    discardVoicePlayer();
     setState("requesting");
 
     let stream: Nullable<MediaStream> = null;
@@ -231,6 +275,10 @@ export function useVoiceRecorder({ onDone }: UseVoiceRecorderParams) {
       leaveCapture();
       setState("idle");
       toast.error(toRefusal(error));
+
+      if (isMountedRef.current) {
+        onCancelRef.current?.();
+      }
     } finally {
       isRequestingRef.current = false;
     }

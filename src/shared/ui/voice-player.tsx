@@ -3,8 +3,8 @@
 import { cn, formatDuration, useVoicePlayback, type Nullable } from "@/shared/lib";
 import { OFFLINE_MESSAGES, useOfflineGate } from "@/shared/offline-ux";
 import { Pause, Play } from "lucide-react";
-import { useMemo, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { toast } from "./sonner";
+import { VoiceWaveform } from "./voice-waveform";
 
 export type VoicePlayerProps = {
   className?: string;
@@ -26,12 +26,6 @@ export type VoicePlayerProps = {
   /** When true, disables audio loading/playback and toasts an explanation on click. */
   isOfficeMode?: boolean;
 };
-
-// INFO: A silent sample still has to be a bar — at zero the row reads as a gap in the recording rather than as quiet.
-const MIN_PEAK = 0.08;
-
-// INFO: How far an arrow key walks the playhead, as a fraction of the whole. The keyboard has no notion of the 220px the waveform is drawn at, so the step is in the clip's own terms.
-const KEY_STEP = 0.05;
 
 /**
  * REQUIREMENTS.md § 9.3. One voice message, played through the shared element.
@@ -55,8 +49,6 @@ export function VoicePlayer({
     effectiveSrc,
     durationMs,
   );
-  // INFO: Two copies of one bar row, the upper clipped to the playhead — the alternative recolours every bar on every frame, and a row inside the virtualizer cannot afford that.
-  const bars = useMemo(() => renderBars(peaks), [peaks]);
   // INFO: A pending bubble is still playable — REQUIREMENTS.md § 9.3. hands a recording its local blob as `originalUrl`, so the one clip in the app that has a source before it has an object is this one. What is missing is a source, never a landed upload.
   const isInert = effectiveSrc === null;
   // INFO: A stored clip is bytes behind § 9.'s expiring presigned redirect; the local blob the line above describes is already here, so it is one of the two sources this gate leaves alone.
@@ -124,36 +116,17 @@ export function VoicePlayer({
         </span>
       </button>
       <div className="flex min-w-0 flex-1 flex-col gap-2xs">
-        <div
-          className={cn(
-            // INFO: DESIGN.md § 3.2. The box is 32 tall against 24 of drawn waveform — the card is `h-14` and carries a clock, so this is as much hit area as there is to give, and it is padding rather than a taller graph.
-            "relative h-8 w-full rounded-xs text-meta-soft transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary",
-            isInert || isBlocked
-              ? "cursor-default"
-              : "cursor-pointer hover:text-meta active:text-ink",
-            waveformClassName,
-          )}
-          role="slider"
-          tabIndex={isInert || isBlocked ? -1 : 0}
-          aria-label="재생 위치"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(durationMs)}
-          aria-valuenow={Math.round(isActive ? positionMs : 0)}
-          aria-valuetext={formatDuration(isActive ? positionMs : 0)}
-          aria-disabled={isInert || isBlocked}
+        {/* INFO: DESIGN.md § 3.2., § 6.10. Tap-only (`canScrub={false}`) so horizontal swipe-to-reply on the message row stays intact; height is 32 around 24 of drawn waveform inside the fixed `h-14` card. */}
+        <VoiceWaveform
+          className={waveformClassName}
+          peaks={peaks}
+          progress={progress}
+          durationMs={durationMs}
+          isActive={isActive}
+          isDisabled={isInert || isBlocked}
           aria-describedby={blockedProps["aria-describedby"]}
-          onPointerDown={handlePointerDown}
-          onKeyDown={handleKeyDown}
-        >
-          {bars}
-          <div
-            className="absolute inset-0 text-primary"
-            style={{ clipPath: `inset(0 ${(1 - progress) * 100}% 0 0)` }}
-            aria-hidden
-          >
-            {bars}
-          </div>
-        </div>
+          onSeek={seekToRatio}
+        />
         {/* INFO: DESIGN.md § 2.1. Elapsed over total, the way the reference app reads it — before playback the total stands alone, so the length of a note is known without committing to it. */}
         <span className="truncate text-chat-time text-chat-meta tabular-nums">
           {isActive
@@ -161,65 +134,6 @@ export function VoicePlayer({
             : formatDuration(durationMs)}
         </span>
       </div>
-    </div>
-  );
-
-  /**
-   * DESIGN.md § 6.10. A tap, never a drag: the row this sits in is pulled sideways
-   * to reply, and a scrub would have to take that gesture away from a 220px box
-   * where it buys almost no precision.
-   */
-  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (isInert || isBlocked || !event.isPrimary) {
-      return;
-    }
-
-    const { left, width } = event.currentTarget.getBoundingClientRect();
-
-    if (width > 0) {
-      seekToRatio((event.clientX - left) / width);
-    }
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (isInert || isBlocked) {
-      return;
-    }
-
-    // INFO: DESIGN.md § 3.2. The pointer affordance is the tap; these are what a slider owes a keyboard, since there is no x to read off a key press.
-    const step =
-      event.key === "ArrowRight" ? KEY_STEP : event.key === "ArrowLeft" ? -KEY_STEP : null;
-
-    if (step === null) {
-      return;
-    }
-
-    event.preventDefault();
-    seekToRatio(progress + step);
-  }
-}
-
-// INFO: `bg-current` on every bar, so one memoized row serves both the unplayed track and the clipped fill over it — the two differ by a `text-*` class on their wrapper and nothing else.
-function renderBars(peaks: number[]): ReactNode {
-  const bars: ReactNode[] = [];
-
-  for (let slot = 0; slot < peaks.length; slot += 1) {
-    bars.push(
-      <span
-        key={`bar-${slot}`}
-        className="min-h-0.5 min-w-0 flex-1 rounded-full bg-current"
-        style={{ height: `${Math.min(Math.max(peaks[slot], MIN_PEAK), 1) * 100}%` }}
-      />,
-    );
-  }
-
-  return (
-    <div
-      className="pointer-events-none absolute inset-x-0 inset-y-1 flex items-center gap-px"
-      aria-hidden
-    >
-      {/* INFO: A clip whose peaks never arrived still has to draw a track for the fill to run along, or the row loses its playhead entirely. */}
-      {peaks.length === 0 ? <span className="h-0.5 w-full rounded-full bg-current" /> : bars}
     </div>
   );
 }

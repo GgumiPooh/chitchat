@@ -42,10 +42,12 @@ export {
 export {
   discardVoicePlayer,
   isVoiceActive,
+  pauseVoice,
   seekVoice,
   stopVoice,
   toggleVoice,
   useVoicePlayback,
+  type SeekVoiceOptions,
   type VoicePlayback,
   type VoiceSnapshot,
 } from "./audio/voice-playback";

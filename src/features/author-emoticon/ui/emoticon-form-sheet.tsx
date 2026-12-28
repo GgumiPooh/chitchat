@@ -837,7 +837,9 @@ function AudioRow({
           </div>
         )}
       </div>
-      {!!isRecording && <VoiceRecorderBar onDone={onRecordingDone} onClose={onRecordingClose} />}
+      {!!isRecording && (
+        <VoiceRecorderBar canReview={false} onDone={onRecordingDone} onClose={onRecordingClose} />
+      )}
     </div>
   );
 }

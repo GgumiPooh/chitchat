@@ -52,13 +52,19 @@ let snapshot: VoiceSnapshot = IDLE;
 // INFO: REQUIREMENTS.md § 8.3. The clock is quantised rather than published per frame — a bubble lives inside the virtualizer, and 60 renders a second of a row it is measuring buys smoothness nobody can see on a 220px waveform.
 const POSITION_STEP = A_SECOND / 20;
 
+export type SeekVoiceOptions = {
+  /** Whether seeking starts playback immediately. Defaults to `true`. */
+  autoPlay?: boolean;
+};
+
 export type VoicePlayback = VoiceSnapshot & {
   /** `0`–`1`, against whichever length `resolvedDurationMs` settled on. */
   progress: number;
   /** The element's own length once metadata reports one, and the stored figure until then. */
   resolvedDurationMs: number;
   toggle: () => void;
-  seekToRatio: (ratio: number) => void;
+  pause: () => void;
+  seekToRatio: (ratio: number, options?: SeekVoiceOptions) => void;
 };
 
 /**
@@ -87,10 +93,16 @@ export function useVoicePlayback(src: Nullable<string>, durationMs: number): Voi
     }
   }, [src]);
 
+  const pause = useCallback(() => {
+    if (src) {
+      pauseVoice(src);
+    }
+  }, [src]);
+
   const seekToRatio = useCallback(
-    (ratio: number) => {
+    (ratio: number, options?: SeekVoiceOptions) => {
       if (src) {
-        seekVoice(src, clamp(ratio) * resolvedDurationMs);
+        seekVoice(src, clamp(ratio) * resolvedDurationMs, options);
       }
     },
     [src, resolvedDurationMs],
@@ -101,6 +113,7 @@ export function useVoicePlayback(src: Nullable<string>, durationMs: number): Voi
     progress: resolvedDurationMs > 0 ? clamp(state.positionMs / resolvedDurationMs) : 0,
     resolvedDurationMs,
     toggle,
+    pause,
     seekToRatio,
   };
 }
@@ -123,24 +136,57 @@ export function toggleVoice(src: string): void {
   play(audio);
 }
 
-/** Moves `src` to `positionMs` and plays from there, adopting it first where it is not the active track. */
-export function seekVoice(src: string, positionMs: number): void {
+/** Pauses playback without releasing the active source; when `src` is given, only if that source owns the element. */
+export function pauseVoice(src?: Nullable<string>): void {
+  const audio = element;
+
+  if (!audio || audio.paused) {
+    return;
+  }
+
+  if (src !== undefined && !isVoiceActive(src)) {
+    return;
+  }
+
+  audio.pause();
+}
+
+/** Moves `src` to `positionMs`, adopting it first where it is not the active track. */
+export function seekVoice(src: string, positionMs: number, options?: SeekVoiceOptions): void {
   const audio = getPlayer();
+  const autoPlay = options?.autoPlay ?? true;
 
   if (activeSrc !== src) {
     adopt(src);
   }
 
+  const maxMs = Number.isFinite(audio.duration) ? audio.duration * A_SECOND : Infinity;
+  const targetMs = Math.min(Math.max(positionMs, 0), maxMs);
+
   // INFO: `currentTime` is ignored before the element knows how long it is, so a seek made on the first tap of a message is held for `loadedmetadata` — and published anyway, or the waveform would not answer the tap until the file arrived.
   if (audio.readyState < 1) {
-    pendingSeekMs = positionMs;
-    publish({ isActive: true, isPlaying: !audio.paused, positionMs, elementDurationMs: 0 });
+    pendingSeekMs = targetMs;
+    publish({
+      isActive: true,
+      isPlaying: !audio.paused,
+      positionMs: targetMs,
+      elementDurationMs: 0,
+    });
   } else {
-    audio.currentTime = positionMs / A_SECOND;
-    syncPosition();
+    pendingSeekMs = null;
+    audio.currentTime = targetMs / A_SECOND;
+    // INFO: Published directly rather than through `syncPosition`, whose tick quantiser would swallow a small seek or a rewind back to zero.
+    publish({
+      isActive: true,
+      isPlaying: !audio.paused,
+      positionMs: targetMs,
+      elementDurationMs: toElementDurationMs(audio),
+    });
   }
 
-  play(audio);
+  if (autoPlay) {
+    play(audio);
+  }
 }
 
 /**
@@ -479,7 +525,7 @@ function toElementDurationMs(audio: HTMLAudioElement): number {
 }
 
 function toPositionMs(audio: HTMLAudioElement): number {
-  return audio.currentTime * A_SECOND;
+  return pendingSeekMs ?? audio.currentTime * A_SECOND;
 }
 
 function clamp(ratio: number): number {
