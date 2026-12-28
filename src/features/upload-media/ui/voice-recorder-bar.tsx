@@ -100,7 +100,7 @@ export function VoiceRecorderBar({
     );
   }
 
-  const isStopDisabled = state !== "recording";
+  const isStopDisabled = canReview ? state === "finalizing" : state !== "recording";
 
   return (
     <div
@@ -132,7 +132,8 @@ export function VoiceRecorderBar({
           />
         ))}
       </div>
-      <IconButton Icon={X} haptic aria-label="녹음 취소" onClick={handleCancel} />
+      {/* INFO: DESIGN.md § 6.6.1. Only shown when there is no review step; otherwise stopping enters review where discard sits away from send. */}
+      {!canReview && <IconButton Icon={X} haptic aria-label="녹음 취소" onClick={handleCancel} />}
       {/* WARN: `keepsFocus` for the same reason the send button carries it (DESIGN.md § 6.6.) — the overlay takes the tap, and without it the composer's field blurs and iOS drops the keyboard behind the bar. */}
       <HapticTarget className="inline-flex shrink-0" keepsFocus>
         <button

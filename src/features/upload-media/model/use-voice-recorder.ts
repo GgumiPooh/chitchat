@@ -131,7 +131,18 @@ export function useVoiceRecorder({ onDone, onCancel }: UseVoiceRecorderParams) {
     isAbandonedRef.current = true;
     // WARN: Cleared here rather than in `onstop`, which is a queued task. The 50ms sample tick can fire in between, re-toast the cap and call `stop()` on a recorder already `inactive`, which throws `InvalidStateError` out of the interval.
     clearSampling(sessionRef.current);
-    sessionRef.current?.recorder.stop();
+
+    if (sessionRef.current) {
+      sessionRef.current.recorder.stop();
+      return;
+    }
+
+    // INFO: Stopping before the microphone opens abandons the pending request and closes the bar cleanly.
+    setState("idle");
+    setLevels([]);
+    if (isMountedRef.current) {
+      onCancelRef.current?.();
+    }
   }, []);
 
   /** Ends the recording and throws it away. */
